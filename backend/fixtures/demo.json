@@ -1,4 +1,5 @@
 {
+  "shift_dates_to_now": true,
   "tournament": {
     "name": "Кубок ITMO",
     "sport": "football",
@@ -67,12 +68,23 @@
       ]
     }
   ],
+  "rounds": [
+    { "number": 1, "title": "Тур 1" },
+    { "number": 2, "title": "Тур 2" },
+    { "number": 3, "title": "Тур 3" }
+  ],
+  "users": [
+    { "email": "viewer@demo.local", "display_name": "Демо-зритель", "role": "viewer" },
+    { "email": "operator@demo.local", "display_name": "Демо-оператор", "role": "operator" },
+    { "email": "admin@demo.local", "display_name": "Демо-администратор", "role": "admin" }
+  ],
   "matches": [
     {
       "home": "ФТМИ",
       "away": "КТУ",
       "starts_at": "2026-11-10T18:00:00Z",
       "status": "finished",
+      "round": 1,
       "events": [
         { "minute": 12, "type": "goal", "player": "Никита Орлов", "assist": "Артём Белов" },
         { "minute": 34, "type": "yellow_card", "player": "Сергей Волков" },
@@ -84,6 +96,7 @@
       "away": "НОЖ",
       "starts_at": "2026-11-17T18:00:00Z",
       "status": "finished",
+      "round": 1,
       "events": [
         { "minute": 23, "type": "goal", "player": "Александр Беляев", "assist": "Леонид Крылов" },
         { "minute": 55, "type": "yellow_card", "player": "Руслан Алиев" },
@@ -96,6 +109,7 @@
       "away": "ТИНТ",
       "starts_at": "2026-11-24T18:00:00Z",
       "status": "finished",
+      "round": 2,
       "events": [
         { "minute": 8, "type": "goal", "player": "Иван Мэдкидов", "assist": "Андрей Пупков" },
         { "minute": 40, "type": "yellow_card", "player": "Тимур Хасанов" },
@@ -107,6 +121,7 @@
       "away": "НОЖ",
       "starts_at": "2026-12-01T18:00:00Z",
       "status": "live",
+      "round": 2,
       "events": [
         { "minute": 17, "type": "goal", "player": "Григорий Павлов", "assist": "Кирилл Тарасов" },
         { "minute": 29, "type": "yellow_card", "player": "Матвей Гусев" }
@@ -117,6 +132,7 @@
       "away": "НОЖ",
       "starts_at": "2026-12-08T18:00:00Z",
       "status": "scheduled",
+      "round": 3,
       "events": []
     },
     {
@@ -124,6 +140,7 @@
       "away": "ТИНТ",
       "starts_at": "2026-12-15T18:00:00Z",
       "status": "scheduled",
+      "round": 3,
       "events": []
     }
   ]
