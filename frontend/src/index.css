@@ -26,6 +26,10 @@
   --color-finished: #8892a0;
   --color-finished-bg: #eef0f3;
 
+  /* Карточки в ленте матча: жёлтая и красная, как у судьи */
+  --color-card-yellow: #f5c400;
+  --color-card-red: #d62d20;
+
   /* Служебные цвета */
   --color-success: #0f7a55;
   --color-warning: #a35d00;

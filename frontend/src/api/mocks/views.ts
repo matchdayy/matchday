@@ -131,13 +131,28 @@ export function playersOfTeam(teamId: number): PlayerRow[] {
   return db.players.filter((p) => p.team_id === teamId)
 }
 
+// Состав в карточке матча — как на бэкенде: по номеру, игроки без номера в конце по имени.
+function squad(teamId: number) {
+  return playersOfTeam(teamId)
+    .slice()
+    .sort((a, b) => {
+      if (a.number === null || b.number === null) {
+        if (a.number !== b.number) return a.number === null ? 1 : -1
+      } else if (a.number !== b.number) {
+        return a.number - b.number
+      }
+      return a.full_name < b.full_name ? -1 : a.full_name > b.full_name ? 1 : 0
+    })
+    .map(toPlayerShort)
+}
+
 export function toMatch(match: MatchRow): Match {
   const tournament = findTournament(match.tournament_id)
   return {
     ...toMatchShort(match),
     tournament: { id: tournament.id, name: tournament.name },
-    home_players: playersOfTeam(match.home_team_id).map(toPlayerShort),
-    away_players: playersOfTeam(match.away_team_id).map(toPlayerShort),
+    home_players: squad(match.home_team_id),
+    away_players: squad(match.away_team_id),
     events: eventsOfMatch(match.id).map(toMatchEvent),
     clock: matchClock(match),
     round: match.round_id === null ? null : roundRef(match.round_id),
