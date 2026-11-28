@@ -11,6 +11,14 @@ import { conflict, db, findUser, invalid, nextId, type UserRow } from './db'
 const TOKEN_PREFIX = 'mock-token-'
 const ROLES: Role[] = ['viewer', 'operator', 'admin']
 
+// Ограничения регистрации — как в backend/app/routers/auth.py и backend/app/auth.py.
+const MIN_PASSWORD_LENGTH = 8
+// bcrypt учитывает только первые 72 байта, а русская буква — это 2 байта.
+const MAX_PASSWORD_BYTES = 72
+const MAX_EMAIL_LENGTH = 254
+const MAX_DISPLAY_NAME_LENGTH = 50
+const WRONG_CREDENTIALS = 'Почта или пароль не подходят'
+
 export function toUser(user: UserRow): User {
   return {
     id: user.id,
@@ -47,25 +55,41 @@ export function login(body: unknown): AuthResponse {
   const input = (body ?? {}) as Partial<LoginBody>
   const email = normalizeEmail(input.email)
   const user = db.users.find((u) => u.email === email && u.password === input.password)
-  if (!user) throw new ApiError(401, 'Неверная почта или пароль')
+  // Один и тот же ответ и для чужой почты, и для неверного пароля — как на бэкенде.
+  if (!user) throw new ApiError(401, WRONG_CREDENTIALS)
   return authResponse(user)
+}
+
+// Те же проверки, в том же порядке и с теми же текстами, что registration_problem
+// в backend/app/routers/auth.py.
+function registrationProblem(input: Partial<RegisterBody>): string | null {
+  const email = normalizeEmail(input.email)
+  const displayName = typeof input.display_name === 'string' ? input.display_name.trim() : ''
+  const password = typeof input.password === 'string' ? input.password : ''
+  if (input.pd_consent !== true) return 'Нужно согласие на обработку персональных данных'
+  if (email.length > MAX_EMAIL_LENGTH || !/^[^@\s]+@[^@\s]+$/.test(email)) return 'Укажите почту в виде name@example.com'
+  if (displayName.length < 1 || displayName.length > MAX_DISPLAY_NAME_LENGTH) {
+    return `Имя — от 1 до ${MAX_DISPLAY_NAME_LENGTH} символов`
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) return `Пароль — не короче ${MIN_PASSWORD_LENGTH} символов`
+  if (new TextEncoder().encode(password).length > MAX_PASSWORD_BYTES) {
+    return `Пароль слишком длинный: не больше ${MAX_PASSWORD_BYTES} латинских символов или ${MAX_PASSWORD_BYTES / 2} русских букв`
+  }
+  return null
 }
 
 export function register(body: unknown): AuthResponse {
   const input = (body ?? {}) as Partial<RegisterBody>
-  if (input.pd_consent !== true) invalid('Нужно согласие на обработку персональных данных')
+  const problem = registrationProblem(input)
+  if (problem) invalid(problem)
   const email = normalizeEmail(input.email)
-  if (!/^[^@\s]+@[^@\s]+$/.test(email)) invalid('Укажите почту')
-  if (typeof input.password !== 'string' || input.password.length < 4) invalid('Пароль — не короче 4 символов')
-  const displayName = typeof input.display_name === 'string' ? input.display_name.trim() : ''
-  if (!displayName) invalid('Укажите имя')
   if (db.users.some((u) => u.email === email)) conflict('Эта почта уже зарегистрирована')
 
   const user: UserRow = {
     id: nextId(db.users),
     email,
-    password: input.password,
-    display_name: displayName,
+    password: input.password as string,
+    display_name: (input.display_name as string).trim(),
     role: 'viewer',
     pd_consent_at: new Date().toISOString(),
   }

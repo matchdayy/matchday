@@ -1,0 +1,207 @@
+/* Рейтинг фэнтези, лиги и журнал очков. Цвета и отступы — только переменные из index.css.
+   Таблица рейтинга — это .standings из UI-kit с парой своих колонок. */
+
+.rating-table .rating-table__last {
+  width: 64px;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.rating-table th.rating-table__last {
+  font-size: var(--font-size-sm);
+}
+
+.rating-table__owner {
+  display: block;
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.rating-table__you {
+  font-weight: 700;
+  color: var(--color-primary);
+}
+
+/* Своя строка: зелёная полоса слева и светлый фон */
+.rating-table__mine td {
+  background: var(--color-primary-bg);
+}
+
+.rating-table__mine td:first-child {
+  box-shadow: inset 4px 0 0 var(--color-primary);
+}
+
+.section-note {
+  margin-top: var(--space-3);
+}
+
+.section-gap {
+  margin-bottom: var(--space-4);
+}
+
+/* ---------- Лиги ---------- */
+
+.leagues {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.league-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.league-card__name {
+  font-weight: 600;
+}
+
+.leagues__forms {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .leagues__forms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.league-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.league-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.league-form__label {
+  font-weight: 600;
+}
+
+.league-form__code {
+  font-family: ui-monospace, Menlo, monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.invite-code {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.invite-code__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.invite-code__value {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  user-select: all;
+}
+
+/* ---------- Журнал очков ---------- */
+
+.journal-group {
+  margin-bottom: var(--space-3);
+}
+
+.journal-group__match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface-muted);
+}
+
+.journal-group__match:hover {
+  color: var(--color-primary);
+}
+
+.journal-group__go {
+  color: var(--color-primary);
+}
+
+.journal-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journal-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.journal-row__body {
+  flex: 1;
+  min-width: 0;
+}
+
+.journal-row__player {
+  font-weight: 600;
+}
+
+.journal-row__reason {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.journal-row__points {
+  flex: none;
+  min-width: 40px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.journal-row__points--plus {
+  color: var(--color-success);
+}
+
+.journal-row__points--minus {
+  color: var(--color-danger);
+}
+
+.journal-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--space-4);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.journal-total strong {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+}

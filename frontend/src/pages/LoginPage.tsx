@@ -1,14 +1,18 @@
-// Заглушка. Экран входа делается отдельной задачей — этот файл можно переписать целиком.
-// Здесь только проверка, что вход работает: форма без оформления и переход обратно по ?next=.
+// Вход по почте и паролю. После входа возвращаем туда, откуда пришли:
+// RequireRole кладёт адрес в ?next=, safeNextPath пропускает только адреса внутри приложения.
+// Неверная почта или пароль — сервер отвечает одним текстом и не уточняет, что именно не так:
+// иначе по ответу можно было бы узнать, кто зарегистрирован.
 
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { USE_MOCKS } from '../api/client'
 import { useLogin } from '../api/hooks'
-import { ErrorState } from '../components/ErrorState'
+import { DemoLogins } from '../components/auth/DemoLogins'
+import { Field } from '../components/auth/Field'
+import { errorText } from '../components/auth/rules'
+import '../components/auth/auth.css'
 import { PageHeader } from '../components/PageHeader'
-import { PlaceholderNote } from '../components/PlaceholderNote'
 import { safeNextPath } from '../components/nextPath'
+import { Button } from '../components/ui'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -20,47 +24,47 @@ export function LoginPage() {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
-    login.mutate({ email, password }, { onSuccess: () => navigate(next, { replace: true }) })
+    login.mutate({ email: email.trim(), password }, { onSuccess: () => navigate(next, { replace: true }) })
+  }
+
+  const pickDemo = (demoEmail: string, demoPassword: string) => {
+    setEmail(demoEmail)
+    setPassword(demoPassword)
+    login.reset()
   }
 
   return (
-    <>
+    <div className="auth-page">
       <PageHeader title="Вход" />
-      <PlaceholderNote />
-      <form className="stack" onSubmit={submit}>
-        <label className="stack">
-          Почта
-          <input
-            className="input"
-            type="email"
-            autoComplete="username"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-          />
-        </label>
-        <label className="stack">
-          Пароль
-          <input
-            className="input"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-          />
-        </label>
-        {USE_MOCKS && (
-          <p className="text-muted">
-            В моках: viewer@demo.local, operator@demo.local или admin@demo.local, пароль demo
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <Field
+          label="Почта"
+          type="email"
+          inputMode="email"
+          autoComplete="username"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Field
+          label="Пароль"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {login.isError && (
+          <p className="state state--error" role="alert">
+            {errorText(login.error)}
           </p>
         )}
-        {login.isError && <ErrorState error={login.error} title="Не удалось войти" />}
-        <button type="submit" className="button button--primary" disabled={login.isPending || !email || !password}>
-          Войти
-        </button>
+        <Button type="submit" variant="primary" block disabled={login.isPending || !email.trim() || !password}>
+          {login.isPending ? 'Входим…' : 'Войти'}
+        </Button>
       </form>
-      <p className="section">
+      <p className="auth-alt">
         Нет аккаунта? <Link to={`/register?next=${encodeURIComponent(next)}`}>Зарегистрироваться</Link>
       </p>
-    </>
+      <DemoLogins onPick={pickDemo} />
+    </div>
   )
 }

@@ -14,6 +14,7 @@ import { MePage } from './pages/MePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OperatorMatchPage } from './pages/OperatorMatchPage'
 import { PlayerPage } from './pages/PlayerPage'
+import { PrivacyPage } from './pages/PrivacyPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { TeamPage } from './pages/TeamPage'
 import { TournamentPage } from './pages/TournamentPage'
@@ -40,10 +41,12 @@ export function App() {
           <Route path="fantasy/teams/:id/points" element={<FantasyPointsPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
+          {/* Открыта всем: гостю страница сама предлагает войти и показывает правила */}
+          <Route path="tournaments/:id/fantasy" element={<FantasyPage />} />
 
           <Route element={<RequireRole role="viewer" />}>
             <Route path="me" element={<MePage />} />
-            <Route path="tournaments/:id/fantasy" element={<FantasyPage />} />
           </Route>
 
           <Route element={<RequireRole role="operator" />}>
