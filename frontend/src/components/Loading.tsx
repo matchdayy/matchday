@@ -1,7 +1,2 @@
-export function Loading() {
-  return (
-    <p className="state" role="status">
-      Загрузка…
-    </p>
-  )
-}
+// Компонент переехал в UI-kit. Старый путь оставлен, чтобы не править импорты на всех страницах.
+export { Loading } from './ui/Loading'

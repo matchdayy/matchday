@@ -1,9 +1,2 @@
-import type { ReactNode } from 'react'
-
-type Props = {
-  children: ReactNode
-}
-
-export function EmptyState({ children }: Props) {
-  return <p className="state state--empty">{children}</p>
-}
+// Компонент переехал в UI-kit. Старый путь оставлен, чтобы не править импорты на всех страницах.
+export { EmptyState } from './ui/EmptyState'

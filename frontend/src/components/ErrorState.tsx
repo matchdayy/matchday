@@ -1,4 +1,5 @@
 import { ApiError } from '../api/client'
+import { Button } from './ui/Button'
 
 type Props = {
   error: Error | null
@@ -16,9 +17,7 @@ export function ErrorState({ error, onRetry, title = 'Не удалось заг
       <p className="state__title">{title}</p>
       {detail && <p className="state__text">{detail}</p>}
       {onRetry && (
-        <button type="button" className="button" onClick={onRetry}>
-          Повторить
-        </button>
+        <Button onClick={onRetry}>Повторить</Button>
       )}
     </div>
   )

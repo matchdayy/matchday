@@ -1,13 +1,12 @@
-// Заглушка из каркаса. Экран команды делается в задаче #43 —
-// этот файл можно переписать целиком.
+// Экран команды (#43): турнир, состав и матчи команды.
 
 import { Link, useParams } from 'react-router'
 import { useTeam } from '../api/hooks'
-import { EmptyState } from '../components/EmptyState'
 import { ErrorState } from '../components/ErrorState'
-import { Loading } from '../components/Loading'
 import { PageHeader } from '../components/PageHeader'
-import { PlaceholderNote } from '../components/PlaceholderNote'
+import { TeamName } from '../components/TeamName'
+import { TeamMatches } from '../components/team/TeamMatches'
+import { EmptyState, Loading, PlayerCard } from '../components/ui'
 
 export function TeamPage() {
   const id = Number(useParams().id)
@@ -21,25 +20,28 @@ export function TeamPage() {
   return (
     <>
       <PageHeader
-        title={data.name}
+        title={<TeamName team={data} />}
         subtitle={<Link to={`/tournaments/${data.tournament.id}`}>{data.tournament.name}</Link>}
       />
-      <PlaceholderNote />
 
       <section className="section">
         <h2>Состав</h2>
         {data.players.length === 0 ? (
-          <EmptyState>Состав пока не заявлен</EmptyState>
+          <EmptyState>Состав пока не заявлен.</EmptyState>
         ) : (
-          <ul className="list">
+          <ul className="grid grid--2">
             {data.players.map((player) => (
               <li key={player.id}>
-                {player.number ?? '—'} <Link to={`/players/${player.id}`}>{player.full_name}</Link>{' '}
-                <span className="text-muted">{player.position}</span>
+                <PlayerCard player={player} />
               </li>
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="section">
+        <h2>Матчи</h2>
+        <TeamMatches tournamentId={data.tournament.id} teamId={data.id} />
       </section>
     </>
   )
