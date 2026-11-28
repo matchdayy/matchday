@@ -1,42 +1,56 @@
-import type { MatchShort } from '../../api/types'
-import { EmptyState, MatchCard } from '../ui'
+import type { TournamentMatch } from '../../api/types'
+import { EmptyState, MatchCard, StatusBadge } from '../ui'
 
-type Group = { title: string; matches: MatchShort[] }
+type Group = { key: string; title: string; matches: TournamentMatch[] }
 
-// Делим матчи на «Идут сейчас», «Предстоящие» и «Завершённые». Сервер отдаёт их по времени
-// начала; завершённые разворачиваем, чтобы последний сыгранный был сверху.
-// Отменённые матчи — в конце «Завершённых»: играть их уже не будут.
-function groupMatches(matches: MatchShort[]): Group[] {
-  const live = matches.filter((m) => m.status === 'live' || m.status === 'paused')
-  const upcoming = matches.filter((m) => m.status === 'scheduled')
-  const finished = matches.filter((m) => m.status === 'finished').reverse()
-  const cancelled = matches.filter((m) => m.status === 'cancelled')
-  return [
-    { title: 'Идут сейчас', matches: live },
-    { title: 'Предстоящие', matches: upcoming },
-    { title: 'Завершённые', matches: [...finished, ...cancelled] },
-  ]
+const NO_ROUND = 'Без тура'
+
+function isInProgress(match: TournamentMatch) {
+  return match.status === 'live' || match.status === 'paused'
 }
 
-export function MatchList({ matches }: { matches: MatchShort[] }) {
+// Группы по турам в порядке номера тура, матчи без тура — в конце. Внутри тура
+// порядок с сервера — по времени начала.
+function groupByRound(matches: TournamentMatch[]): Group[] {
+  const groups = new Map<number | null, Group & { number: number }>()
+  for (const match of matches) {
+    const roundId = match.round?.id ?? null
+    let group = groups.get(roundId)
+    if (!group) {
+      group = {
+        key: roundId === null ? 'none' : String(roundId),
+        title: match.round?.title ?? NO_ROUND,
+        number: match.round?.number ?? Infinity,
+        matches: [],
+      }
+      groups.set(roundId, group)
+    }
+    group.matches.push(match)
+  }
+  return [...groups.values()].sort((a, b) => a.number - b.number)
+}
+
+export function MatchList({ matches }: { matches: TournamentMatch[] }) {
   if (matches.length === 0) return <EmptyState>Матчей пока нет.</EmptyState>
 
   return (
     <>
-      {groupMatches(matches)
-        .filter((group) => group.matches.length > 0)
-        .map((group) => (
-          <div key={group.title}>
-            <h3 className="section__subtitle">{group.title}</h3>
-            <ul className="grid grid--2">
-              {group.matches.map((match) => (
-                <li key={match.id}>
-                  <MatchCard match={match} />
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
+      {groupByRound(matches).map((group) => (
+        <div key={group.key}>
+          <h3 className="section__subtitle match-list__round">
+            {group.title}
+            {/* Тур, в котором матч идёт прямо сейчас, видно ещё до карточек */}
+            {group.matches.some(isInProgress) && <StatusBadge tone="live">Сейчас</StatusBadge>}
+          </h3>
+          <ul className="grid grid--2">
+            {group.matches.map((match) => (
+              <li key={match.id}>
+                <MatchCard match={match} />
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
     </>
   )
 }

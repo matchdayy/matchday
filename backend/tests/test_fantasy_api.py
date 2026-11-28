@@ -321,8 +321,8 @@ def test_three_players_from_one_team_is_422(
 
     assert response.status_code == 422
     detail = response.json()["detail"]
-    assert "Из команды «Альфа»" in detail
-    assert "выбрано 3 игрока, а можно не больше 2" in detail
+    assert "Из команды «Альфа» выбрано 3 игрока, а можно не больше 2." in detail
+    assert "id" not in detail
 
 
 def test_player_from_other_tournament_is_422(

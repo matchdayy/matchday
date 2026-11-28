@@ -81,6 +81,7 @@ def test_matches_sorted_by_start_with_score(
     ]
     assert matches[0]["home_team"]["name"] == "Альфа"
     assert matches[0]["away_team"]["name"] == "Бета"
+    assert [match["round"] for match in matches] == [None, None, None]
 
 
 def test_scorers_without_own_goals(

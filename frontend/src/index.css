@@ -335,6 +335,18 @@ img {
   letter-spacing: 0.06em;
 }
 
+/* Заголовок тура в списке матчей: рядом метка «Сейчас», если в туре идёт матч */
+.match-list__round {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.match-list__round .badge {
+  text-transform: none;
+  letter-spacing: normal;
+}
+
 /* ---------- Общие блоки ---------- */
 
 .card {

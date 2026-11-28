@@ -50,7 +50,7 @@ export type TableRow = {
   points: number
 }
 
-// GET /api/tournaments/{id}/matches → MatchShort[], по времени начала
+// Матч в краткой форме: карточка матча, журнал очков фэнтези
 export type MatchShort = {
   id: number
   starts_at: string // ISO-время с часовым поясом
@@ -60,6 +60,10 @@ export type MatchShort = {
   away_team: TeamShort
   score: Score | null // null у запланированных и отменённых
 }
+
+// GET /api/tournaments/{id}/matches → TournamentMatch[], по времени начала.
+// Тур есть в ответе, чтобы страница турнира и админский календарь группировали матчи по турам.
+export type TournamentMatch = MatchShort & { round: RoundRef | null }
 
 // GET /api/tournaments/{id}/scorers → ScorerRow[], по убыванию голов
 export type ScorerRow = { player: PlayerShort; team: TeamShort; goals: number }

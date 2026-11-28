@@ -25,9 +25,16 @@ router = APIRouter(
     dependencies=[Depends(require_role(UserRole.ADMIN))],
 )
 
-DELETE_WITH_EVENTS_ERROR = "У матча уже есть события. Сначала отмените матч."
+# События появляются только после начала матча, а начатый матч уже
+# нельзя перевести в «Отменён» (ALLOWED_TRANSITIONS в services/match_events.py).
+# Поэтому единственный путь — удалить события, это можно в любом статусе.
+DELETE_WITH_EVENTS_ERROR = (
+    "В матче уже есть события, удалить его нельзя. Если матч начали по ошибке, "
+    "удалите его события на экране оператора — после этого матч можно удалить."
+)
 CHANGE_TEAMS_WITH_EVENTS_ERROR = (
-    "У матча уже есть события, команды поменять нельзя. Сначала отмените матч."
+    "В матче уже есть события, команды поменять нельзя. Если матч начали "
+    "по ошибке, сначала удалите его события на экране оператора."
 )
 
 
@@ -88,7 +95,7 @@ async def update_match(
 
 @router.delete("/api/matches/{match_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_match(match_id: int, db: AsyncSession = Depends(get_db)) -> Response:
-    """Удаляет матч из календаря. Матч с событиями не удаляется — его отменяют."""
+    """Удаляет матч из календаря. Матч с событиями не удаляется."""
     match = await load_match_or_404(db=db, match_id=match_id, options=())
     if await _has_events(db=db, match_id=match_id):
         raise HTTPException(status_code=409, detail=DELETE_WITH_EVENTS_ERROR)

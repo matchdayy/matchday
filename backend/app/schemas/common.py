@@ -14,7 +14,7 @@ from app.services.score import Score, displayed_score
 
 # Score — это dataclass из app.services.score. Pydantic умеет отдавать
 # dataclass как обычную схему, поэтому второй класс для счёта не нужен.
-__all__ = ["MatchShort", "PlayerShort", "Score", "TeamShort"]
+__all__ = ["MatchShort", "PlayerShort", "RoundRef", "Score", "TeamShort"]
 
 
 class TeamShort(BaseModel):
@@ -38,6 +38,16 @@ class PlayerShort(BaseModel):
     full_name: str
     number: int | None
     position: str | None
+
+
+class RoundRef(BaseModel):
+    """Короткая ссылка на тур: в матче и в списке матчей турнира."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    number: int
+    title: str
 
 
 class MatchShort(BaseModel):
