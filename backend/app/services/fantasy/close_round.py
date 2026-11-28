@@ -100,7 +100,11 @@ async def _load_round_matches(*, db: AsyncSession, round_id: int) -> list[RoundM
     matches = await db.scalars(
         select(Match)
         .where(Match.round_id == round_id)
-        .options(EVENTS_WITH_PLAYERS)
+        .options(
+            EVENTS_WITH_PLAYERS,
+            selectinload(Match.home_team),
+            selectinload(Match.away_team),
+        )
         .order_by(Match.id)
     )
     return [_round_match(match) for match in matches]
@@ -113,6 +117,7 @@ def _round_match(match: Match) -> RoundMatch:
         home_team_id=match.home_team_id,
         away_team_id=match.away_team_id,
         events=tuple(_round_event(event) for event in match.events),
+        title=f"{match.home_team.name} — {match.away_team.name}",
     )
 
 

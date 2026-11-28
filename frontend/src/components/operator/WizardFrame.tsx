@@ -31,8 +31,12 @@ export function WizardFrame({
   error = null,
   editing = false,
 }: Props) {
-  // Новый шаг — новый вопрос: показываем его с начала, а не с места прокрутки прошлого
-  useEffect(() => window.scrollTo({ top: 0 }), [step])
+  // Новый шаг — новый вопрос: показываем его с начала, а не с места прокрутки прошлого.
+  // Фигурные скобки обязательны: в свежем Chrome window.scrollTo возвращает Promise,
+  // React принимает его за функцию очистки и роняет весь экран при закрытии мастера.
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [step])
 
   return (
     <section className="op-step" aria-label={title}>

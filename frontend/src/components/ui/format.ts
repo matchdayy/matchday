@@ -61,3 +61,12 @@ export function formatMatchDate(iso: string): string {
   const date = new Date(iso)
   return `${shortDay(date, localDayFormat)}, ${timeFormat.format(date)}`
 }
+
+// Форма слова после числа: plural(1, ['гол', 'гола', 'голов']) — «гол», 3 — «гола», 11 — «голов».
+export function plural(count: number, [one, few, many]: [string, string, string]): string {
+  const mod10 = count % 10
+  const mod100 = count % 100
+  if (mod10 === 1 && mod100 !== 11) return one
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return few
+  return many
+}

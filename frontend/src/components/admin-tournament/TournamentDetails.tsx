@@ -50,7 +50,15 @@ export function TournamentDetails({ tournament }: { tournament: Tournament }) {
           confirmLabel="Удалить турнир"
           pending={remove.isPending}
           error={remove.error}
-          onConfirm={() => remove.mutate(tournament.id, { onSuccess: () => navigate('/admin', { replace: true }) })}
+          // mutateAsync, а не onSuccess у mutate: после удаления турнир перечитывается с 404,
+          // экран сменяется на «Не найдено», этот компонент размонтируется — и колбэк mutate
+          // уже не вызвался бы. Ошибку удаления показывает ConfirmAction через remove.error.
+          onConfirm={() =>
+            remove.mutateAsync(tournament.id).then(
+              () => navigate('/admin', { replace: true }),
+              () => undefined,
+            )
+          }
         />
       </div>
     </Card>
