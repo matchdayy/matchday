@@ -14,6 +14,13 @@ dist/
 .vite/
 *.log
 
+# Бэкапы базы (сервис backup в docker-compose.yml): в них данные пользователей.
+backups/
+
+# Результаты нагрузочного теста (loadtest/README.md).
+loadtest/result*.csv
+loadtest/report*.html
+
 .DS_Store
 .idea/
 .vscode/

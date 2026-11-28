@@ -23,6 +23,9 @@ services:
     environment:
       APP_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-matchday}
       APP_SECRET_KEY: ${APP_SECRET_KEY:-dev-secret-change-me-on-the-real-server}
+      # Пароль демо-пользователей для python -m app.seed. Не задан —
+      # демо-пользователи не создаются. На настоящем сервере не задавайте.
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:-}
     ports:
       - "8000:8000"
     volumes:
@@ -30,6 +33,26 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+
+  # Бэкап базы раз в сутки в ./backups, хранятся 7 последних.
+  # Восстановление — scripts/restore.sh, подробности в DEPLOY.md.
+  backup:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment:
+      # Стандартные переменные libpq: pg_dump берёт из них, куда подключаться.
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-matchday}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      BACKUP_KEEP: 7
+    volumes:
+      - ./backups:/backups
+      - ./scripts:/scripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
 
   frontend:
     build: ./frontend
