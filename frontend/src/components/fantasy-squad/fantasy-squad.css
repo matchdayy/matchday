@@ -1,0 +1,332 @@
+/* Сбор фэнтези-состава. Цвета и отступы — только переменные из index.css.
+   Переключатель тура (.round-tabs) берёт и журнал очков. */
+
+.squad-team {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.squad-team__name {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+/* ---------- Переключатель тура ---------- */
+
+.round-tabs {
+  display: flex;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.round-tabs__tab {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 96px;
+  min-height: var(--tap-size);
+  padding: var(--space-1) var(--space-4);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+  text-align: left;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.round-tabs__tab--active {
+  color: var(--color-primary);
+  background: var(--color-primary-bg);
+  border-color: var(--color-primary);
+}
+
+.round-tabs__tab:disabled {
+  color: var(--color-disabled);
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+  cursor: not-allowed;
+}
+
+.round-tabs__note {
+  font-size: var(--font-size-sm);
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+/* ---------- Тур и счётчики ---------- */
+
+.squad-summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.squad-summary--locked {
+  border-left: 4px solid var(--color-finished);
+}
+
+.squad-summary__round {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.squad-closed {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.squad-counters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.squad-counter__text {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.squad-counter__value {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.squad-counter__bar {
+  height: 6px;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-pill);
+}
+
+.squad-counter__bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-primary);
+  border-radius: inherit;
+}
+
+.squad-counter--over .squad-counter__value {
+  color: var(--color-danger);
+}
+
+.squad-counter--over .squad-counter__bar span {
+  background: var(--color-danger);
+}
+
+/* ---------- Списки игроков ---------- */
+
+.squad-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.squad-player {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.squad-player:last-child {
+  border-bottom: none;
+}
+
+.squad-player--empty {
+  display: flex;
+  min-height: 64px;
+  color: var(--color-text-muted);
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--color-surface),
+    var(--color-surface) 8px,
+    var(--color-surface-muted) 8px,
+    var(--color-surface-muted) 16px
+  );
+}
+
+.squad-player__name {
+  font-weight: 600;
+}
+
+.squad-player__meta {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.squad-player__price {
+  min-width: 28px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.squad-player__action {
+  min-width: 104px;
+  padding: var(--space-2) var(--space-3);
+}
+
+.squad-player__reason {
+  grid-column: 1 / -1;
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+}
+
+.squad-filters {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.squad-filters__item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.squad-filters__item select {
+  width: 100%;
+}
+
+/* ---------- Сохранение и подсказки ---------- */
+
+.squad-save {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.squad-note {
+  margin: 0 0 var(--space-3);
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+  list-style: none;
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-md);
+}
+
+.squad-save .squad-note {
+  margin: 0;
+}
+
+.squad-saved {
+  font-weight: 600;
+  color: var(--color-success);
+}
+
+.squad-copy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+/* ---------- Создание команды, гость, правила ---------- */
+
+.squad-create {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.squad-create h2 {
+  margin: 0;
+}
+
+.squad-create__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.squad-create__label {
+  font-weight: 600;
+}
+
+.squad-guest {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.squad-guest__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.squad-rules {
+  margin-top: var(--space-5);
+}
+
+.squad-rules summary {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-size);
+  margin: calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.squad-rules[open] summary {
+  margin-bottom: var(--space-2);
+}
+
+.squad-rules p {
+  margin-bottom: var(--space-3);
+}
+
+.squad-rules__table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.squad-rules__table th,
+.squad-rules__table td {
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.squad-rules__table tr:last-child th,
+.squad-rules__table tr:last-child td {
+  border-bottom: none;
+}
+
+.squad-rules__table th {
+  font-weight: 400;
+  text-align: left;
+}
+
+.squad-rules__table td {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
