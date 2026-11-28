@@ -334,11 +334,31 @@ def test_fantasy_prices_from_fixture_and_stats(cleanup):
         for player in team.players
     }
     assert prices == {
-        "Лев Туманов": 9,
-        "Глеб Озёров": 4,
-        "Марк Ветров": 5,
+        "Лев Туманов": 12,
+        "Глеб Озёров": 6,
+        "Марк Ветров": 7,
         "Ян Полянский": 15,
     }
+
+
+def test_demo_budget_actually_limits_squad(cleanup):
+    """В демо-данных пять самых дорогих игроков не влезают в лимит фэнтези.
+
+    Иначе лимит стоимости на демо ничего не решает и подсказка
+    «не влезает по стоимости» никогда не появляется.
+    """
+    fixture = unique_demo()
+    cleanup.append(fixture)
+
+    load(fixture)
+
+    tournament = stored_tournament(fixture["tournament"]["name"])
+    prices = sorted(
+        (player.fantasy_price for team in tournament.teams for player in team.players),
+        reverse=True,
+    )
+    assert sum(prices[:5]) > 50
+    assert sum(prices[-5:]) <= 50
 
 
 def test_unknown_player_stops_load_and_leaves_nothing(cleanup):
@@ -374,8 +394,9 @@ def test_own_goal_with_assist_is_rejected():
 
 def test_fantasy_price_is_clamped():
     assert fantasy_price(position="нападающий", goals=20, assists=0) == 20
-    assert fantasy_price(position=None, goals=0, assists=0) == 5
-    assert fantasy_price(position="GK", goals=0, assists=1) == 5
+    assert fantasy_price(position=None, goals=0, assists=0) == 8
+    assert fantasy_price(position="GK", goals=0, assists=1) == 7
+    assert fantasy_price(position="MF", goals=1, assists=0) == 11
 
 
 def test_live_shift_needs_live_match():
