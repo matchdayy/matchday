@@ -1,110 +1,142 @@
-// Заглушка из каркаса. Экран оператора делается в задаче #42 —
-// этот файл можно переписать целиком. Здесь только проверка, что запись работает:
-// смена статуса, тестовый гол и удаление события.
+// Экран оператора: ведение матча с телефона у поля. Через него в систему попадают
+// все данные матча, из них считаются счёт, таблица и статистика.
 // Вход проверяет RequireRole в App.tsx: сюда попадают только оператор и администратор.
+//
+// Новые события идут через офлайн-очередь (api/offlineQueue.ts): сначала в память телефона,
+// потом на сервер. Счёт на экране — всегда из ответа сервера, сами мы его не считаем.
 
-import { useParams } from 'react-router'
-import { newClientId } from '../api/client'
-import { useAddEvent, useChangeStatus, useDeleteEvent, useMatch } from '../api/hooks'
-import type { Match, MatchStatus, NewEvent } from '../api/types'
+import { useState } from 'react'
+import { Link, useParams } from 'react-router'
+import { useMatch, useUpdateEvent } from '../api/hooks'
+import { useEventQueue } from '../api/offlineQueue'
+import type { Match, MatchEvent } from '../api/types'
 import { ErrorState } from '../components/ErrorState'
-import { Loading } from '../components/Loading'
-import { MatchStatusBadge } from '../components/MatchStatusBadge'
-import { PageHeader } from '../components/PageHeader'
-import { PlaceholderNote } from '../components/PlaceholderNote'
+import { CardWizard } from '../components/operator/CardWizard'
+import { EventFeed } from '../components/operator/EventFeed'
+import { GoalWizard } from '../components/operator/GoalWizard'
+import { ScoreHeader } from '../components/operator/ScoreHeader'
+import { StatusControls } from '../components/operator/StatusControls'
+import type { EventInput } from '../components/operator/matchHelpers'
+import '../components/operator/operator.css'
+import { useGameClock } from '../components/operator/useGameClock'
+import { OfflineBanner } from '../components/operator-offline/OfflineBanner'
+import { Button, Card, Loading } from '../components/ui'
 
-const STATUS_ACTIONS: Record<MatchStatus, { label: string; to: MatchStatus }[]> = {
-  scheduled: [{ label: 'Начать', to: 'live' }],
-  live: [
-    { label: 'Перерыв', to: 'paused' },
-    { label: 'Завершить', to: 'finished' },
-  ],
-  paused: [
-    { label: 'Продолжить', to: 'live' },
-    { label: 'Завершить', to: 'finished' },
-  ],
-  finished: [],
-  cancelled: [],
-}
+// main — счёт, кнопки и лента; goal и card — мастер нового события или исправления (event задан)
+type Mode = { kind: 'main' } | { kind: 'goal' | 'card'; event?: MatchEvent }
 
 export function OperatorMatchPage() {
   const id = Number(useParams().id)
   const match = useMatch(id)
-  const addEvent = useAddEvent(id)
-  const deleteEvent = useDeleteEvent(id)
-  const changeStatus = useChangeStatus(id)
+  const queue = useEventQueue(id)
+  const updateEvent = useUpdateEvent(id)
+  const [mode, setMode] = useState<Mode>({ kind: 'main' })
+  const clock = useGameClock(match.data?.clock ?? null, match.dataUpdatedAt)
 
-  const mutationError = addEvent.error ?? deleteEvent.error ?? changeStatus.error
+  // Без связи опрос матча не проходит, но последние данные остаются на экране —
+  // ошибку показываем, только если показать нечего.
+  if (!match.data) {
+    if (match.isError) return <ErrorState error={match.error} onRetry={() => match.refetch()} />
+    return <Loading />
+  }
 
-  if (match.isPending) return <Loading />
-  if (match.isError) return <ErrorState error={match.error} onRetry={() => match.refetch()} />
-
-  const { data } = match
+  const data = match.data
+  const readOnly = data.status === 'finished' || data.status === 'cancelled'
   const canAddEvents = data.status === 'live' || data.status === 'paused'
 
+  const open = (next: Mode) => {
+    updateEvent.reset()
+    setMode(next)
+    window.scrollTo({ top: 0 })
+  }
+  const close = () => open({ kind: 'main' })
+
+  const save = (input: EventInput) => {
+    if (mode.kind !== 'main' && mode.event) {
+      updateEvent.mutate({ id: mode.event.id, ...input }, { onSuccess: close })
+      return
+    }
+    // Одной строкой: событие уходит в очередь, client_id она подставит сама
+    queue.enqueue(input)
+    close()
+  }
+
+  const wizardOpen = mode.kind !== 'main' && !readOnly
+  const wizardProps = {
+    match: data,
+    event: mode.kind !== 'main' ? mode.event : undefined,
+    // Минута по игровому времени в момент открытия мастера
+    defaultMinute: clock?.minute ?? 0,
+    saving: updateEvent.isPending,
+    error: updateEvent.error,
+    onSave: save,
+    onCancel: close,
+  }
+
   return (
-    <>
-      <PageHeader
-        title={`${data.home_team.name} ${data.score?.home ?? '—'} : ${data.score?.away ?? '—'} ${data.away_team.name}`}
-        actions={<MatchStatusBadge status={data.status} />}
+    <div className="op">
+      <ScoreHeader match={data} clock={clock} />
+      <OfflineBanner
+        pendingCount={queue.pending.length}
+        offline={queue.offline}
+        sending={queue.sending}
+        onFlush={() => void queue.flush()}
+        error={queue.lastError}
+        onDismissError={queue.dismissError}
       />
-      <PlaceholderNote />
-      {data.clock && (
-        <p className="text-muted">
-          Игровое время: {data.clock.minute}′ {data.clock.running ? '(идёт)' : '(остановлено)'}
-          {data.round && ` · ${data.round.title}`}
-        </p>
+
+      {wizardOpen && mode.kind === 'goal' && <GoalWizard key={mode.event?.id ?? 'new'} {...wizardProps} />}
+      {wizardOpen && mode.kind === 'card' && <CardWizard key={mode.event?.id ?? 'new'} {...wizardProps} />}
+
+      {!wizardOpen && (
+        <>
+          {readOnly ? <ReadOnlyNote match={data} /> : <StatusControls match={data} />}
+          <section aria-labelledby="op-feed-title">
+            <h2 id="op-feed-title">Лента</h2>
+            <EventFeed
+              match={data}
+              pending={queue.pending}
+              readOnly={readOnly}
+              onEdit={(event) => open({ kind: event.type === 'goal' ? 'goal' : 'card', event })}
+            />
+          </section>
+          {!readOnly && (
+            <div className="op-actions">
+              {!canAddEvents && <p className="op-actions__hint">Начните матч, чтобы добавлять события</p>}
+              <div className="op-row">
+                <Button variant="primary" disabled={!canAddEvents} onClick={() => open({ kind: 'goal' })}>
+                  + Гол
+                </Button>
+                <Button disabled={!canAddEvents} onClick={() => open({ kind: 'card' })}>
+                  + Карточка
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
       )}
-
-      <div className="stack">
-        {STATUS_ACTIONS[data.status].map((action) => (
-          <button
-            key={action.to}
-            type="button"
-            className="button button--primary"
-            disabled={changeStatus.isPending}
-            onClick={() => changeStatus.mutate(action.to)}
-          >
-            {action.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          className="button"
-          disabled={!canAddEvents || addEvent.isPending || data.home_players.length === 0}
-          onClick={() => addEvent.mutate(testGoal(data))}
-        >
-          Тестовый гол хозяев
-        </button>
-        {mutationError && <ErrorState error={mutationError} title="Не сохранилось" />}
-      </div>
-
-      <section className="section">
-        <h2>Лента</h2>
-        <ul className="list">
-          {[...data.events].reverse().map((event) => (
-            <li key={event.id} className="row">
-              <span>
-                {event.minute}′ {event.type} — {event.player.full_name}
-              </span>
-              <button
-                type="button"
-                className="button"
-                disabled={deleteEvent.isPending}
-                onClick={() => deleteEvent.mutate(event.id)}
-              >
-                Удалить
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
+    </div>
   )
 }
 
-// Гол первого игрока хозяев — только для проверки записи. Минуту не передаём:
-// сервер подставит её по игровому времени. client_id защищает от задвоения при повторе.
-function testGoal(match: Match): NewEvent {
-  return { type: 'goal', player_id: match.home_players[0].id, client_id: newClientId() }
+// Завершённый или отменённый матч: только итог и лента, без кнопок.
+function ReadOnlyNote({ match }: { match: Match }) {
+  return (
+    <Card>
+      <div className="stack">
+        {match.status === 'finished' ? (
+          <p>
+            <strong>Матч завершён.</strong> Итоговый счёт{' '}
+            {match.score ? `${match.score.home}:${match.score.away}` : '0:0'}.
+          </p>
+        ) : (
+          <p>
+            <strong>Матч отменён.</strong>
+          </p>
+        )}
+        <p className="text-muted">Экран только для чтения: события больше не добавляются.</p>
+        <Link to={`/matches/${match.id}`}>Страница матча для зрителей</Link>
+      </div>
+    </Card>
+  )
 }
