@@ -22,6 +22,7 @@ import type {
   MatchStatus,
   NewEvent,
   Player,
+  PlayerCreate,
   PlayerUpdate,
   PointsEntry,
   RatingRow,
@@ -34,6 +35,7 @@ import type {
   StatusChange,
   TableRow,
   Team,
+  TeamCreate,
   TeamListItem,
   TeamUpdate,
   Tournament,
@@ -559,6 +561,25 @@ export function useDeleteMatch(tournamentId: number) {
   return useMutation({
     mutationFn: (id: number) => apiSend<void>('DELETE', `/api/matches/${id}`),
     onSuccess: () => invalidate(queryKeys.tournament(tournamentId)),
+  })
+}
+
+// Новая команда появляется в списке команд турнира и в таблице.
+export function useCreateTeam(tournamentId: number) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: Omit<TeamCreate, 'tournament_id'>) =>
+      apiSend<Team>('POST', '/api/teams', { ...body, tournament_id: tournamentId } satisfies TeamCreate),
+    onSuccess: () => invalidate(queryKeys.tournament(tournamentId), queryKeys.teams),
+  })
+}
+
+// Новый игрок меняет состав команды, число игроков в списке команд и список игроков фэнтези.
+export function useCreatePlayer(tournamentId: number) {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (body: PlayerCreate) => apiSend<Player>('POST', '/api/players', body),
+    onSuccess: () => invalidate(queryKeys.tournament(tournamentId), queryKeys.teams, queryKeys.matches),
   })
 }
 

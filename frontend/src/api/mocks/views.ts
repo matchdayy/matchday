@@ -257,12 +257,24 @@ export function toTeamListItem(team: TeamRow): TeamListItem {
   return { ...toTeamShort(team), players_count: playersOfTeam(team.id).length }
 }
 
+// Как на бэкенде: по номеру, игроки без номера — в конце, по имени.
+function byNumberThenName(a: PlayerRow, b: PlayerRow): number {
+  if (a.number !== b.number) {
+    if (a.number === null) return 1
+    if (b.number === null) return -1
+    return a.number - b.number
+  }
+  return a.full_name.localeCompare(b.full_name, 'ru') || a.id - b.id
+}
+
 export function toTeam(team: TeamRow): Team {
   const tournament = findTournament(team.tournament_id)
   return {
     ...toTeamShort(team),
     tournament: { id: tournament.id, name: tournament.name },
-    players: playersOfTeam(team.id).map((p) => ({ ...toPlayerShort(p), photo_url: p.photo_url })),
+    players: playersOfTeam(team.id)
+      .sort(byNumberThenName)
+      .map((p) => ({ ...toPlayerShort(p), photo_url: p.photo_url })),
   }
 }
 

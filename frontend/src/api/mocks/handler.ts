@@ -174,12 +174,18 @@ const routes: Route[] = [
     pattern: /^\/api\/teams$/,
     handle: ({ url }) => {
       const tournamentId = Number(url.searchParams.get('tournament_id'))
-      return db.teams.filter((t) => !tournamentId || t.tournament_id === tournamentId).map(toTeamListItem)
+      // Как на бэкенде: по алфавиту
+      return db.teams
+        .filter((t) => !tournamentId || t.tournament_id === tournamentId)
+        .sort((a, b) => a.name.localeCompare(b.name, 'ru') || a.id - b.id)
+        .map(toTeamListItem)
     },
   },
+  { method: 'POST', pattern: /^\/api\/teams$/, access: 'admin', handle: ({ body }) => admin.createTeam(body) },
   { method: 'GET', pattern: /^\/api\/teams\/(\d+)$/, handle: ({ ids }) => toTeam(findTeam(ids[0])) },
   { method: 'PATCH', pattern: /^\/api\/teams\/(\d+)$/, access: 'admin', handle: ({ ids, body }) => admin.updateTeam(ids[0], body) },
   { method: 'DELETE', pattern: /^\/api\/teams\/(\d+)$/, access: 'admin', handle: ({ ids }) => admin.deleteTeam(ids[0]) },
+  { method: 'POST', pattern: /^\/api\/players$/, access: 'admin', handle: ({ body }) => admin.createPlayer(body) },
   { method: 'GET', pattern: /^\/api\/players\/(\d+)$/, handle: ({ ids }) => toPlayer(findPlayer(ids[0])) },
   {
     method: 'PATCH',
