@@ -50,8 +50,11 @@ export function toFantasyPlayer(player: PlayerRow): FantasyPlayer {
   return { ...toPlayerShort(player), team: toTeamShort(findTeam(player.team_id)), price: player.price }
 }
 
+// По команде, затем по имени — как на бэкенде.
 export function fantasyPlayers(tournamentId: number): FantasyPlayer[] {
-  return playersOfTournament(findTournament(tournamentId).id).map(toFantasyPlayer)
+  return playersOfTournament(findTournament(tournamentId).id)
+    .map(toFantasyPlayer)
+    .sort((a, b) => a.team.name.localeCompare(b.team.name, 'ru') || a.full_name.localeCompare(b.full_name, 'ru') || a.id - b.id)
 }
 
 export function toFantasyTeam(team: FantasyTeamRow): FantasyTeam {
@@ -68,16 +71,17 @@ function teamOfUser(user: UserRow, tournamentId: number): FantasyTeamRow | undef
   return db.fantasyTeams.find((t) => t.owner_id === user.id && t.tournament_id === tournamentId)
 }
 
+// Как _my_team_or_404 в backend/app/routers/fantasy.py: нет команды — 404, а не 409.
 function requireTeamOfUser(user: UserRow, tournamentId: number): FantasyTeamRow {
   const team = teamOfUser(user, tournamentId)
-  if (!team) conflict('Сначала создайте фэнтези-команду в этом турнире')
+  if (!team) throw new ApiError(404, 'Сначала создайте фэнтези-команду в этом турнире')
   return team
 }
 
 function requireName(body: unknown): string {
   const name = (body as { name?: unknown } | undefined)?.name
   if (typeof name !== 'string' || !name.trim()) invalid('Укажите название')
-  if (name.trim().length > 60) invalid('Название — не длиннее 60 символов')
+  if (name.trim().length > 50) invalid('Название — не длиннее 50 символов')
   return name.trim()
 }
 
@@ -91,7 +95,7 @@ export function myFantasyTeam(user: UserRow, tournamentId: number): FantasyTeam 
 export function createFantasyTeam(user: UserRow, tournamentId: number, body: unknown): FantasyTeam {
   findTournament(tournamentId)
   const name = requireName(body)
-  if (teamOfUser(user, tournamentId)) conflict('Фэнтези-команда в этом турнире у вас уже есть')
+  if (teamOfUser(user, tournamentId)) conflict('У вас уже есть фэнтези-команда в этом турнире')
   const team: FantasyTeamRow = { id: nextId(db.fantasyTeams), tournament_id: tournamentId, owner_id: user.id, name }
   db.fantasyTeams.push(team)
   return toFantasyTeam(team)
@@ -103,8 +107,9 @@ function isLocked(round: RoundRow): boolean {
   return round.closed_at !== null || Date.now() >= Date.parse(round.deadline)
 }
 
+// Игроки по id — в том же порядке, что отдаёт бэкенд.
 function toLineup(row: LineupRow, round: RoundRow): Lineup {
-  const players = row.player_ids.map((id) => toFantasyPlayer(findPlayer(id)))
+  const players = [...row.player_ids].sort((a, b) => a - b).map((id) => toFantasyPlayer(findPlayer(id)))
   return {
     round_id: row.round_id,
     players,
@@ -121,27 +126,48 @@ export function myLineup(user: UserRow, roundId: number): Lineup {
   return toLineup(row, round)
 }
 
+// «1 игрок», «3 игрока», «5 игроков» — как _players в backend/app/services/fantasy/lineup.py.
+function playersWord(count: number): string {
+  let word = 'игроков'
+  if (count % 10 === 1 && count % 100 !== 11) word = 'игрок'
+  else if ([2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100)) word = 'игрока'
+  return `${count} ${word}`
+}
+
 // Проверки состава. Отдельно от сохранения — ими же seed.ts проверяет демо-составы.
+// Тексты и порядок — как в backend/app/services/fantasy/lineup.py: все ошибки сразу одной строкой,
+// чтобы участник исправил всё за один раз.
 export function validateLineup(tournamentId: number, playerIds: unknown): number[] {
   const { squad_size, budget, max_per_team } = FANTASY_RULES
   if (!Array.isArray(playerIds) || !playerIds.every((id) => Number.isInteger(id))) invalid('Нужен список id игроков')
-  if (new Set(playerIds).size !== playerIds.length) invalid('Один игрок выбран дважды')
-  if (playerIds.length !== squad_size) invalid(`В составе должно быть ${squad_size} игроков, выбрано ${playerIds.length}`)
-
+  const ids = playerIds as number[]
   const allowed = new Map(playersOfTournament(tournamentId).map((p) => [p.id, p]))
-  const players = playerIds.map((id: number) => allowed.get(id) ?? invalid(`Игрок ${id} не из этого турнира`))
+  const label = (id: number) => (allowed.get(id) ?? db.players.find((p) => p.id === id))?.full_name ?? `Игрок с id ${id}`
+  const uniqueIds = [...new Set(ids)]
+  const squad = uniqueIds.flatMap((id) => allowed.get(id) ?? [])
+  const total = squad.reduce((sum, p) => sum + p.price, 0)
 
-  const total = players.reduce((sum, p) => sum + p.price, 0)
-  if (total > budget) invalid(`Бюджет превышен: ${total} из ${budget}`)
+  const errors: string[] = []
+  if (ids.length !== squad_size) errors.push(`В составе должно быть ${playersWord(squad_size)}, а выбрано ${ids.length}.`)
+  uniqueIds
+    .filter((id) => ids.filter((other) => other === id).length > 1)
+    .forEach((id) => errors.push(`${label(id)} выбран в состав несколько раз.`))
+  uniqueIds.filter((id) => !allowed.has(id)).forEach((id) => errors.push(`${label(id)} не играет в этом турнире.`))
+  if (total > budget) errors.push(`Состав стоит ${total}, а бюджет ${budget}.`)
 
   const perTeam = new Map<number, number>()
-  players.forEach((p) => perTeam.set(p.team_id, (perTeam.get(p.team_id) ?? 0) + 1))
-  for (const [teamId, count] of perTeam) {
-    if (count > max_per_team) {
-      invalid(`Из команды «${findTeam(teamId).name}» можно взять не больше ${max_per_team} игроков, выбрано ${count}`)
-    }
-  }
-  return playerIds
+  squad.forEach((p) => perTeam.set(p.team_id, (perTeam.get(p.team_id) ?? 0) + 1))
+  ;[...perTeam]
+    .filter(([, count]) => count > max_per_team)
+    .sort(([a], [b]) => a - b)
+    .forEach(([teamId, count]) =>
+      errors.push(
+        `Из команды «${findTeam(teamId).name}» (id ${teamId}) выбрано ${playersWord(count)}, а можно не больше ${max_per_team}.`,
+      ),
+    )
+
+  if (errors.length > 0) invalid(errors.join(' '))
+  return ids
 }
 
 export function saveLineupRow(fantasyTeamId: number, roundId: number, playerIds: number[]): LineupRow {
@@ -158,7 +184,7 @@ export function saveLineupRow(fantasyTeamId: number, roundId: number, playerIds:
 export function saveMyLineup(user: UserRow, roundId: number, body: unknown): Lineup {
   const round = findRound(roundId)
   const team = requireTeamOfUser(user, round.tournament_id)
-  if (isLocked(round)) conflict('Дедлайн тура прошёл — состав больше нельзя менять')
+  if (isLocked(round)) conflict('Дедлайн тура прошёл, состав на этот тур больше не меняется.')
   const playerIds = validateLineup(round.tournament_id, (body as { player_ids?: unknown } | undefined)?.player_ids)
   return toLineup(saveLineupRow(team.id, round.id, playerIds), round)
 }
@@ -231,7 +257,12 @@ function buildRating(teams: FantasyTeamRow[], tournamentId: number): RatingRow[]
       points: sumPoints(team.id),
       last_round_points: lastRound ? sumPoints(team.id, lastRound.id) : 0,
     }))
-    .sort((a, b) => b.points - a.points || a.fantasy_team.name.localeCompare(b.fantasy_team.name, 'ru'))
+    // Порядок как в backend/app/services/fantasy/rating.py: очки, затем очки последнего
+    // закрытого тура, затем кто раньше создал команду.
+    .sort(
+      (a, b) =>
+        b.points - a.points || b.last_round_points - a.last_round_points || a.fantasy_team.id - b.fantasy_team.id,
+    )
     .map((row, index) => ({ ...row, position: index + 1 }))
 }
 
@@ -289,12 +320,13 @@ export function myLeagues(user: UserRow, tournamentId: number): FantasyLeague[] 
     .map((l) => toLeague(l, user))
 }
 
-// Код без похожих символов (0/O, 1/I), чтобы его было легко продиктовать.
+// Код как на бэкенде: 8 символов без похожих (0/O, 1/I), чтобы его было легко продиктовать.
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const CODE_LENGTH = 8
 function newInviteCode(): string {
   let code = ''
   do {
-    code = Array.from({ length: 6 }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('')
+    code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[Math.floor(Math.random() * CODE_ALPHABET.length)]).join('')
   } while (db.leagues.some((l) => l.invite_code === code))
   return code
 }
@@ -312,7 +344,9 @@ export function joinLeague(user: UserRow, body: unknown): FantasyLeague {
   const code = (body as { invite_code?: unknown } | undefined)?.invite_code
   const league = typeof code === 'string' ? db.leagues.find((l) => l.invite_code === code.trim().toUpperCase()) : undefined
   if (!league) throw new ApiError(404, 'Лиги с таким кодом нет')
-  const team = requireTeamOfUser(user, league.tournament_id)
+  const team = teamOfUser(user, league.tournament_id)
+  if (!team) throw new ApiError(404, 'Сначала создайте фэнтези-команду в турнире этой лиги')
+  // Повторное вступление ничего не меняет и отвечает 200 — как на бэкенде.
   if (!league.member_team_ids.includes(team.id)) league.member_team_ids.push(team.id)
   return toLeague(league, user)
 }

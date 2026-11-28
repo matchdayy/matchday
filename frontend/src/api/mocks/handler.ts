@@ -8,6 +8,7 @@ import * as admin from './admin'
 import { changeRole, deleteAccount, login, register, requireUser, toUser, userFromToken } from './auth'
 import { db, findMatch, findPlayer, findTeam, findTournament, type UserRow } from './db'
 import * as fantasy from './fantasy'
+import { restoreFantasySnapshot, saveFantasySnapshot } from './persist'
 import * as rounds from './rounds'
 import { seedDemoData } from './seed'
 import {
@@ -25,6 +26,7 @@ import { voteResults, vote } from './votes'
 import { addEvent, changeStatus, deleteEvent, updateEvent } from './writes'
 
 seedDemoData()
+restoreFantasySnapshot()
 
 // Небольшая задержка, чтобы на экранах было видно состояние загрузки.
 const MOCK_DELAY_MS = 300
@@ -279,6 +281,7 @@ export async function handleMockRequest(request: MockRequest): Promise<unknown> 
     const ids = found.slice(1).map(Number)
     // Копия, чтобы страница не получила ссылку на внутреннее состояние моков
     const result = route.handle({ ids, body: request.body, url, user })
+    if (request.method !== 'GET') saveFantasySnapshot()
     return result === undefined ? undefined : structuredClone(result)
   }
 

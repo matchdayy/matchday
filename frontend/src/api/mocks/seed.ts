@@ -33,7 +33,7 @@ export function seedDemoData(): void {
     id: 1,
     tournament_id: DEMO_TOURNAMENT_ID,
     name: 'Лига третьего этажа',
-    invite_code: 'ETAZH3',
+    invite_code: 'ETAZH3LG',
     member_team_ids: [1, 2],
   })
 
