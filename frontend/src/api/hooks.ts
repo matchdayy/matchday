@@ -288,7 +288,8 @@ const MATCH_DEPENDENT_LISTS = new Set<unknown>(['table', 'matches', 'scorers', '
 
 // После записи устаревают матч (вместе с голосами), а с ним таблица, список матчей,
 // бомбардиры и статистика игроков. Фэнтези-очки не меняются: они фиксируются при закрытии тура.
-function useInvalidateAfterMatchChange(matchId: number) {
+// Экспорт — для офлайн-очереди оператора (offlineQueue.ts): она отправляет события сама.
+export function useInvalidateAfterMatchChange(matchId: number) {
   const queryClient = useQueryClient()
   return () =>
     Promise.all([
@@ -311,6 +312,11 @@ export function useAddEvent(matchId: number) {
   })
 }
 
+// Правка, удаление и смена статуса идут сразу, даже если браузер считает, что сети нет
+// (networkMode: 'always'). Иначе react-query тихо ждёт связи, и оператор у поля видит
+// вечное «Сохраняем…» вместо «Не сохранилось» с кнопкой «Повторить».
+const OPERATOR_NETWORK_MODE = 'always' as const
+
 // mutate({ id, ...поля }) → PATCH /api/events/{id}
 export function useUpdateEvent(matchId: number) {
   const invalidate = useInvalidateAfterMatchChange(matchId)
@@ -318,6 +324,7 @@ export function useUpdateEvent(matchId: number) {
     mutationFn: ({ id, ...fields }: EventUpdate & { id: number }) =>
       apiSend<MatchEvent>('PATCH', `/api/events/${id}`, fields),
     onSuccess: invalidate,
+    networkMode: OPERATOR_NETWORK_MODE,
   })
 }
 
@@ -327,6 +334,7 @@ export function useDeleteEvent(matchId: number) {
   return useMutation({
     mutationFn: (eventId: number) => apiSend<void>('DELETE', `/api/events/${eventId}`),
     onSuccess: invalidate,
+    networkMode: OPERATOR_NETWORK_MODE,
   })
 }
 
@@ -337,6 +345,7 @@ export function useChangeStatus(matchId: number) {
     mutationFn: (status: MatchStatus) =>
       apiSend<Match>('PATCH', `/api/matches/${matchId}/status`, { status } satisfies StatusChange),
     onSuccess: invalidate,
+    networkMode: OPERATOR_NETWORK_MODE,
   })
 }
 
