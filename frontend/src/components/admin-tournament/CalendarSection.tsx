@@ -3,13 +3,12 @@ import { Link } from 'react-router'
 import {
   useCreateMatch,
   useDeleteMatch,
-  useMatch,
   useRounds,
   useTournamentMatches,
   useTournamentTeams,
   useUpdateMatch,
 } from '../../api/hooks'
-import type { MatchInput, MatchShort, Round, TeamListItem } from '../../api/types'
+import type { MatchInput, Round, TeamListItem, TournamentMatch } from '../../api/types'
 import { ErrorState } from '../ErrorState'
 import { Button, Card, EmptyState, Loading, MatchStatusBadge, formatMatchDay, formatMatchTime } from '../ui'
 import { ConfirmAction, Field, FormError, fromLocalInput, toLocalInput } from '../admin'
@@ -67,8 +66,8 @@ export function CalendarSection({ tournamentId }: { tournamentId: number }) {
 type Lists = { tournamentId: number; teams: TeamListItem[]; rounds: Round[] }
 
 // Сервер отдаёт матчи по времени начала — делим их на дни, не меняя порядок.
-function MatchDays({ matches, ...lists }: Lists & { matches: MatchShort[] }) {
-  const days: { day: string; matches: MatchShort[] }[] = []
+function MatchDays({ matches, ...lists }: Lists & { matches: TournamentMatch[] }) {
+  const days: { day: string; matches: TournamentMatch[] }[] = []
   for (const match of matches) {
     const day = formatMatchDay(match.starts_at)
     const last = days[days.length - 1]
@@ -118,15 +117,13 @@ function CreateMatch({ tournamentId, teams, rounds, onDone }: Lists & { onDone: 
   )
 }
 
-function MatchItem({ match, tournamentId, teams, rounds }: Lists & { match: MatchShort }) {
-  // В списке матчей турнира тура нет — он есть только в полном матче.
-  const details = useMatch(match.id)
+function MatchItem({ match, tournamentId, teams, rounds }: Lists & { match: TournamentMatch }) {
   const [editing, setEditing] = useState(false)
   const update = useUpdateMatch(tournamentId)
   const remove = useDeleteMatch(tournamentId)
-  const round = details.data?.round
+  const { round } = match
 
-  if (editing && details.data) {
+  if (editing) {
     return (
       <Card>
         <MatchForm
@@ -153,9 +150,7 @@ function MatchItem({ match, tournamentId, teams, rounds }: Lists & { match: Matc
     )
   }
 
-  const meta = [match.venue ?? 'Место не указано', details.data ? (round?.title ?? 'Без тура') : null]
-    .filter(Boolean)
-    .join(' · ')
+  const meta = `${match.venue ?? 'Место не указано'} · ${round?.title ?? 'Без тура'}`
 
   return (
     <Card className="admin-item" accent={match.status === 'live' ? 'live' : undefined}>
@@ -168,13 +163,11 @@ function MatchItem({ match, tournamentId, teams, rounds }: Lists & { match: Matc
       </p>
       <p className="admin-item__meta">{meta}</p>
       <div className="admin-actions">
-        <Button onClick={() => setEditing(true)} disabled={!details.data}>
-          Изменить
-        </Button>
+        <Button onClick={() => setEditing(true)}>Изменить</Button>
         <ConfirmAction
           label="Удалить"
           question={`Удалить матч ${match.home_team.name} — ${match.away_team.name}?`}
-          explanation="Матч с событиями удалить нельзя — его отменяют на экране оператора."
+          explanation="Удалить можно только матч, в котором ещё нет событий."
           confirmLabel="Удалить матч"
           pending={remove.isPending}
           error={remove.error}

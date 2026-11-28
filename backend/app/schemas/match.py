@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app import models
 from app.models import MatchEventType, MatchStatus
-from app.schemas.common import MatchShort, PlayerShort
+from app.schemas.common import MatchShort, PlayerShort, RoundRef
 from app.services.match_clock import MatchClock, match_clock
 
 # MatchClock — dataclass из app.services.match_clock, как Score в common.py:
@@ -33,16 +33,6 @@ class TournamentRef(BaseModel):
 
     id: int
     name: str
-
-
-class RoundRef(BaseModel):
-    """Короткая ссылка на тур внутри матча."""
-
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    number: int
-    title: str
 
 
 class MatchEvent(BaseModel):

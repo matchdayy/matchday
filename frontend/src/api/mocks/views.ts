@@ -18,6 +18,7 @@ import type {
   TeamListItem,
   TeamShort,
   Tournament,
+  TournamentMatch,
 } from '../types'
 import {
   db,
@@ -164,8 +165,11 @@ function roundRef(roundId: number) {
   return { id: round.id, number: round.number, title: round.title }
 }
 
-export function tournamentMatches(tournamentId: number): MatchShort[] {
-  return matchesOfTournament(tournamentId).map(toMatchShort)
+export function tournamentMatches(tournamentId: number): TournamentMatch[] {
+  return matchesOfTournament(tournamentId).map((match) => ({
+    ...toMatchShort(match),
+    round: match.round_id === null ? null : roundRef(match.round_id),
+  }))
 }
 
 function emptyRow(team: TeamRow): TableRow {

@@ -162,7 +162,7 @@ export function validateLineup(tournamentId: number, playerIds: unknown): number
     .sort(([a], [b]) => a - b)
     .forEach(([teamId, count]) =>
       errors.push(
-        `Из команды «${findTeam(teamId).name}» (id ${teamId}) выбрано ${playersWord(count)}, а можно не больше ${max_per_team}.`,
+        `Из команды «${findTeam(teamId).name}» выбрано ${playersWord(count)}, а можно не больше ${max_per_team}.`,
       ),
     )
 

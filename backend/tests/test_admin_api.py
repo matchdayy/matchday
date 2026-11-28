@@ -403,6 +403,22 @@ def test_delete_match(client: TestClient, admin: Admin):
     assert client.get(f"/api/tournaments/{tournament_id}/matches").json() == []
 
 
+def test_tournament_matches_include_round(client: TestClient, admin: Admin):
+    tournament_id = admin.tournament()["id"]
+    home, away = add_teams(tournament_id, "Альфа", "Бета")
+    round_id = admin.round(tournament_id, 1)["id"]
+    path = f"/api/tournaments/{tournament_id}/matches"
+    admin.send("POST", path, match_body(home, away, round_id=round_id))
+    admin.send("POST", path, match_body(away, home))
+
+    matches = client.get(path).json()
+
+    assert [match["round"] for match in matches] == [
+        {"id": round_id, "number": 1, "title": "Тур 1"},
+        None,
+    ]
+
+
 def test_delete_match_with_events_is_409(
     admin: Admin, sample_tournament: SampleTournament
 ):
@@ -411,7 +427,24 @@ def test_delete_match_with_events_is_409(
     response = admin.send("DELETE", f"/api/matches/{finished.id}")
 
     assert response.status_code == 409
-    assert "Сначала отмените матч" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert detail.startswith("В матче уже есть события, удалить его нельзя.")
+    assert "удалите его события" in detail
+    assert "отмените" not in detail
+
+
+def test_match_can_be_deleted_after_its_events(
+    client: TestClient, admin: Admin, sample_tournament: SampleTournament
+):
+    """Совет из текста отказа выполним: без событий матч удаляется."""
+    live = sample_tournament.matches[1]
+    match = client.get(f"/api/matches/{live.id}").json()
+    for event in match["events"]:
+        admin.send("DELETE", f"/api/events/{event['id']}")
+
+    response = admin.send("DELETE", f"/api/matches/{live.id}")
+
+    assert response.status_code == 204
 
 
 def test_match_into_closed_round_is_409(admin: Admin):

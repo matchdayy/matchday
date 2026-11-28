@@ -11,8 +11,13 @@ from sqlalchemy.orm import selectinload
 
 from app import models
 from app.database import get_db
-from app.schemas.common import MatchShort
-from app.schemas.tournament import TableRow, TopAssistant, TopScorer, Tournament
+from app.schemas.tournament import (
+    TableRow,
+    TopAssistant,
+    TopScorer,
+    Tournament,
+    TournamentMatch,
+)
 from app.services.player_stats import load_players, load_tournament_stats, rank_players
 from app.services.score import EVENTS_WITH_PLAYERS
 from app.services.standings import build_table
@@ -74,8 +79,8 @@ async def get_table(
 @router.get("/{tournament_id}/matches")
 async def get_matches(
     tournament_id: int, db: AsyncSession = Depends(get_db)
-) -> list[MatchShort]:
-    """Матчи турнира по времени начала, со счётом."""
+) -> list[TournamentMatch]:
+    """Матчи турнира по времени начала, со счётом и туром."""
     await get_tournament_or_404(db=db, tournament_id=tournament_id)
     matches = await db.scalars(
         select(models.Match)
@@ -84,10 +89,11 @@ async def get_matches(
         .options(
             selectinload(models.Match.home_team),
             selectinload(models.Match.away_team),
+            selectinload(models.Match.round),
             EVENTS_WITH_PLAYERS,
         )
     )
-    return [MatchShort.from_model(match) for match in matches]
+    return [TournamentMatch.from_model(match) for match in matches]
 
 
 @router.get("/{tournament_id}/scorers")

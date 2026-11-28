@@ -18,7 +18,6 @@ import type {
   Match,
   MatchEvent,
   MatchInput,
-  MatchShort,
   MatchStatus,
   NewEvent,
   Player,
@@ -40,6 +39,7 @@ import type {
   TeamUpdate,
   Tournament,
   TournamentInput,
+  TournamentMatch,
   User,
   VoteInput,
   VoteResults,
@@ -221,7 +221,7 @@ export function useTournamentTable(id: number) {
 export function useTournamentMatches(id: number) {
   return useQuery({
     queryKey: queryKeys.tournamentMatches(id),
-    queryFn: () => apiGet<MatchShort[]>(`/api/tournaments/${id}/matches`),
+    queryFn: () => apiGet<TournamentMatch[]>(`/api/tournaments/${id}/matches`),
   })
 }
 

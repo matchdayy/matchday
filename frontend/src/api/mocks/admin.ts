@@ -166,7 +166,9 @@ export function updateMatch(id: number, body: unknown): Match {
   const fields = validateMatch(row.tournament_id, { ...row, ...(body as Partial<MatchInput>) })
   const teamsChanged = fields.home_team_id !== row.home_team_id || fields.away_team_id !== row.away_team_id
   if (teamsChanged && hasEvents(id)) {
-    conflict('У матча уже есть события, команды поменять нельзя. Сначала отмените матч.')
+    conflict(
+      'В матче уже есть события, команды поменять нельзя. Если матч начали по ошибке, сначала удалите его события на экране оператора.',
+    )
   }
   if (fields.round_id !== row.round_id) checkRound(row.tournament_id, fields.round_id)
   Object.assign(row, fields)
@@ -175,7 +177,11 @@ export function updateMatch(id: number, body: unknown): Match {
 
 export function deleteMatch(id: number): void {
   const row = findMatch(id)
-  if (hasEvents(id)) conflict('У матча уже есть события. Сначала отмените матч.')
+  if (hasEvents(id)) {
+    conflict(
+      'В матче уже есть события, удалить его нельзя. Если матч начали по ошибке, удалите его события на экране оператора — после этого матч можно удалить.',
+    )
+  }
   db.matches.splice(db.matches.indexOf(row), 1)
   db.statusLog = db.statusLog.filter((e) => e.match_id !== id)
   db.votes = db.votes.filter((v) => v.match_id !== id)

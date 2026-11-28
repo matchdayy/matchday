@@ -148,7 +148,7 @@ def _team_limit_errors(*, squad: Sequence[LineupCandidate]) -> list[str]:
     per_team = Counter(player.team_id for player in squad)
     team_names = {player.team_id: player.team_name for player in squad}
     return [
-        f"Из команды «{team_names[team_id]}» (id {team_id}) выбрано "
+        f"Из команды «{team_names[team_id]}» выбрано "
         f"{_players(count)}, а можно не больше {RULES.max_per_team}."
         for team_id, count in sorted(per_team.items())
         if count > RULES.max_per_team

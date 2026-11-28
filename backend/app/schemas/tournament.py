@@ -6,7 +6,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict
 
 from app import models
-from app.schemas.common import PlayerShort, TeamShort
+from app.schemas.common import MatchShort, PlayerShort, RoundRef, TeamShort
 from app.services.player_stats import PlayerTotal
 from app.services.tournament_status import TournamentStatus, tournament_status
 
@@ -52,6 +52,24 @@ class TableRow(BaseModel):
     goals_against: int
     goal_diff: int
     points: int
+
+
+class TournamentMatch(MatchShort):
+    """Матч в списке GET /api/tournaments/{id}/matches: как MatchShort, плюс тур.
+
+    Тур нужен, чтобы страница турнира сгруппировала матчи по турам без
+    отдельного запроса на каждый матч.
+    """
+
+    round: RoundRef | None
+
+    @classmethod
+    def from_model(cls, match: models.Match) -> Self:
+        """Собирает ответ из матча с командами, событиями и туром."""
+        return cls(
+            **dict(MatchShort.from_model(match)),
+            round=RoundRef.model_validate(match.round) if match.round else None,
+        )
 
 
 class TopScorer(BaseModel):
