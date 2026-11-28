@@ -1,6 +1,6 @@
 import { useTournamentAssists, useTournamentScorers } from '../../api/hooks'
 import { ErrorState } from '../ErrorState'
-import { EmptyState, Loading, PlayerCard } from '../ui'
+import { EmptyState, Loading, PlayerCard, plural } from '../ui'
 
 // Сколько лидеров показывать в каждом списке
 const LEADERS_LIMIT = 5
@@ -29,7 +29,12 @@ function Scorers({ tournamentId }: { tournamentId: number }) {
         <ol className="list">
           {scorers.data.slice(0, LEADERS_LIMIT).map((row) => (
             <li key={row.player.id}>
-              <PlayerCard player={row.player} team={row.team} value={row.goals} valueLabel="голы" />
+              <PlayerCard
+                player={row.player}
+                team={row.team}
+                value={row.goals}
+                valueLabel={plural(row.goals, ['гол', 'гола', 'голов'])}
+              />
             </li>
           ))}
         </ol>
@@ -51,7 +56,12 @@ function Assists({ tournamentId }: { tournamentId: number }) {
         <ol className="list">
           {assists.data.slice(0, LEADERS_LIMIT).map((row) => (
             <li key={row.player.id}>
-              <PlayerCard player={row.player} team={row.team} value={row.assists} valueLabel="передачи" />
+              <PlayerCard
+                player={row.player}
+                team={row.team}
+                value={row.assists}
+                valueLabel={plural(row.assists, ['передача', 'передачи', 'передач'])}
+              />
             </li>
           ))}
         </ol>
