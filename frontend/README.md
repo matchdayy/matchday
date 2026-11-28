@@ -65,8 +65,8 @@ UI-библиотек нет: всё на своих компонентах и C
 src/
   pages/XPage.tsx         страница экрана — один файл на экран
   components/<экран>/     компоненты только этого экрана: components/fantasy/, components/votes/ …
-  components/             общие: Loading, ErrorState, EmptyState, PageHeader,
-                          TeamName, MatchStatusBadge, RequireRole
+  components/ui/          UI-kit: кнопки, карточки, таблица, метки, состояния (см. ниже)
+  components/             общие: ErrorState, PageHeader, TeamName, RequireRole, Layout
   api/hooks.ts            хуки данных — берите данные только через них
   api/types.ts            типы ответов API (контракт с бэкендом)
   api/roles.ts            hasRole и подписи ролей
@@ -97,6 +97,45 @@ src/
 
 Проверяйте экран на ширине 375 px (DevTools → телефон): горизонтальной прокрутки
 страницы быть не должно.
+
+## Компоненты UI-kit
+
+Дизайн-система по макетам дизайнера лежит в `src/components/ui/`, токены — в `src/index.css`:
+цвета айдентики (`--color-primary` зелёный, `--color-live` оранжевый «идёт»,
+`--color-finished` серый «завершён», фон `--color-bg`), отступы `--space-*`, скругления `--radius-*`,
+шрифты (`--font-display` — Oswald для заголовков, счёта и логотипа) и размеры
+`--font-size-sm` 13 / `md` 15 / `lg` 18 / `xl` 24. Всё импортируется из одного места:
+`import { Button, MatchCard } from '../components/ui'`.
+
+| Компонент | Что это |
+|---|---|
+| `Button` | кнопка не ниже 44 px: `variant="primary"` — зелёная заливка, по умолчанию — обводка, `disabled` — серая; `block` — на всю ширину |
+| `Card` | белая карточка; `to` — вся карточка ссылка, `accent="live"` — оранжевая полоса слева, `flush` — без отступов |
+| `MatchCard` | карточка матча: метка статуса, дата и место, команды и крупно счёт (до начала — время); у идущего — оранжевая полоса |
+| `StatusBadge` | метка любого оттенка; готовые `MatchStatusBadge` («Идёт», «Завершён», «Запланирован»…) и `TournamentStatusBadge` («Скоро», «Идёт», «Завершён») |
+| `StandingsTable`, `StandingsRow` | турнирная таблица: место, команда, очки справа; В/Н/П и мячи видны от 600 px |
+| `PlayerCard` | карточка игрока: имя, ниже «позиция · команда · №»; `value` — цифра справа (голы, передачи) |
+| `EmptyState` | пустое состояние: «Матчей пока нет.»; `action` — кнопка под текстом |
+| `Loading` | «Загрузка…» с индикатором; `label` — свой текст |
+| `formatDateRange`, `formatMatchDate`, `formatMatchDay`, `formatMatchTime`, `formatSport` | даты «10 ноя — 15 дек 2026», «1 дек, 18:00», вид спорта по-русски |
+
+Старые пути `components/Loading`, `components/EmptyState` и `components/MatchStatusBadge`
+продолжают работать — они ведут в UI-kit. CSS-классы `.button`, `.button--primary`, `.card`,
+`.badge--*`, `.list`, `.stack`, `.section` тоже остались, просто выглядят по макетам.
+
+```tsx
+import { Button, Card, EmptyState, MatchCard, PlayerCard } from '../components/ui'
+
+<MatchCard match={match} />                          {/* ведёт на /matches/:id */}
+<PlayerCard player={row.player} team={row.team} value={row.goals} valueLabel="голы" />
+<Card accent="live">Матч идёт</Card>
+<Button variant="primary" onClick={save} disabled={save.isPending}>Сохранить</Button>
+{matches.length === 0 && <EmptyState>Матчей пока нет.</EmptyState>}
+```
+
+На телефоне меню («Турниры», «Профиль» или «Войти», «Админка») — внизу экрана,
+от 768 px — в шапке. Нижнее меню фиксированное, поэтому под ним оставлен отступ:
+своих `position: fixed` у нижнего края страницы лучше не делать.
 
 ## Главное правило
 
