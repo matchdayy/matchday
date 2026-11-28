@@ -408,14 +408,13 @@ def test_close_round_with_unfinished_match_is_409(
     users: dict[UserRole, models.User],
 ):
     round_id = fantasy_season.rounds[3].id
-    live_match_id = fantasy_season.matches["бета-гамма идёт"].id
 
     response = close(client, round_id, users[UserRole.ADMIN])
 
     assert response.status_code == 409
     assert response.json() == {
-        "detail": f"Тур пока нельзя закрыть. Матч {live_match_id} "
-        "ещё не завершён и не отменён (статус: live)."
+        "detail": "Тур пока нельзя закрыть. Матч «Бета — Гамма» ещё идёт"
+        " — его нужно завершить или отменить."
     }
     assert journal(round_id) == []
     assert close_state(round_id) is None

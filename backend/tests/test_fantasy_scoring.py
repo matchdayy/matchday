@@ -303,7 +303,7 @@ def test_round_cannot_be_closed_with_unfinished_match():
     ]
 
     assert can_close_round(matches) == [
-        "Матч 2 ещё не завершён и не отменён (статус: live)."
+        "Матч 2 ещё идёт — его нужно завершить или отменить."
     ]
 
 

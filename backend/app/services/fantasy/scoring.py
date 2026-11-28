@@ -28,6 +28,13 @@ from app.services.fantasy.rules import POINTS, PointsReason
 # Матчи в этих статусах больше не изменятся, и тур с ними можно закрыть.
 _CLOSED_STATUSES = (MatchStatus.FINISHED, MatchStatus.CANCELLED)
 
+# Статус незавершённого матча в тексте ошибки для администратора.
+_OPEN_STATUS_TEXT = {
+    MatchStatus.SCHEDULED: "ещё не начался",
+    MatchStatus.LIVE: "ещё идёт",
+    MatchStatus.PAUSED: "на перерыве",
+}
+
 _CARD_REASONS = {
     MatchEventType.YELLOW_CARD: PointsReason.YELLOW_CARD,
     MatchEventType.RED_CARD: PointsReason.RED_CARD,
@@ -68,6 +75,8 @@ class RoundMatch:
     """Команда гостей."""
     events: tuple[RoundEvent, ...]
     """Лента событий матча."""
+    title: str = ""
+    """Как матч видит администратор: «Соколы — Буревестник». Пусто — по id."""
 
 
 @dataclass(frozen=True)
@@ -126,10 +135,21 @@ class _PlayerPoints:
 def can_close_round(matches: Sequence[RoundMatch]) -> list[str]:
     """Почему тур нельзя закрыть; пустой список — можно."""
     return [
-        f"Матч {match.id} ещё не завершён и не отменён (статус: {match.status})."
+        f"Матч {_match_name(match)} {_status_text(match)}"
+        " — его нужно завершить или отменить."
         for match in sorted(matches, key=lambda match: match.id)
         if match.status not in _CLOSED_STATUSES
     ]
+
+
+def _status_text(match: RoundMatch) -> str:
+    """«ещё идёт», «ещё не начался»; незнакомый статус — как есть."""
+    return _OPEN_STATUS_TEXT.get(match.status, match.status)
+
+
+def _match_name(match: RoundMatch) -> str:
+    """«Соколы — Буревестник» в кавычках, а без названий — номер матча."""
+    return f"«{match.title}»" if match.title else str(match.id)
 
 
 def resolve_lineups(
