@@ -17,3 +17,6 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# Данные реального турнира — только локально, в публичный репозиторий не кладём
+backend/fixtures/tournament.json
