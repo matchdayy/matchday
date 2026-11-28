@@ -5,19 +5,20 @@
 Читающие ручки матча живут в routers/matches.py.
 """
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
 
 from app import models
 from app.auth import require_role
 from app.database import get_db
 from app.models import UserRole
+from app.routers.matches import MATCH_DETAILS, load_match_or_404
 from app.routers.tournaments import get_tournament_or_404
 from app.schemas.admin import SAME_TEAMS_ERROR, MatchCreate, MatchUpdate
-from app.schemas.common import MatchShort
-from app.services.score import EVENTS_WITH_PLAYERS
+from app.schemas.match import Match
 
 router = APIRouter(
     tags=["Администрирование"],
@@ -35,7 +36,7 @@ CHANGE_TEAMS_WITH_EVENTS_ERROR = (
 )
 async def create_match(
     tournament_id: int, body: MatchCreate, db: AsyncSession = Depends(get_db)
-) -> MatchShort:
+) -> Match:
     """Добавляет матч в календарь турнира. Матч создаётся запланированным."""
     await get_tournament_or_404(db=db, tournament_id=tournament_id)
     await _check_teams(
@@ -47,15 +48,15 @@ async def create_match(
     match = models.Match(tournament_id=tournament_id, **body.model_dump())
     db.add(match)
     await db.commit()
-    return await _match_short(db=db, match_id=match.id)
+    return await _match_response(db=db, match_id=match.id)
 
 
 @router.patch("/api/matches/{match_id}")
 async def update_match(
     match_id: int, body: MatchUpdate, db: AsyncSession = Depends(get_db)
-) -> MatchShort:
+) -> Match:
     """Меняет присланные поля матча: команды, время, место, тур."""
-    match = await _match_or_404(db=db, match_id=match_id)
+    match = await load_match_or_404(db=db, match_id=match_id, options=())
     changes = body.changes()
     home_team_id = changes.get("home_team_id", match.home_team_id)
     away_team_id = changes.get("away_team_id", match.away_team_id)
@@ -82,25 +83,18 @@ async def update_match(
     for field, value in changes.items():
         setattr(match, field, value)
     await db.commit()
-    return await _match_short(db=db, match_id=match_id)
+    return await _match_response(db=db, match_id=match_id)
 
 
 @router.delete("/api/matches/{match_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_match(match_id: int, db: AsyncSession = Depends(get_db)) -> Response:
     """Удаляет матч из календаря. Матч с событиями не удаляется — его отменяют."""
-    match = await _match_or_404(db=db, match_id=match_id)
+    match = await load_match_or_404(db=db, match_id=match_id, options=())
     if await _has_events(db=db, match_id=match_id):
         raise HTTPException(status_code=409, detail=DELETE_WITH_EVENTS_ERROR)
     await db.delete(match)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
-
-
-async def _match_or_404(*, db: AsyncSession, match_id: int) -> models.Match:
-    match = await db.get(models.Match, match_id)
-    if match is None:
-        raise HTTPException(status_code=404, detail="Матч не найден")
-    return match
 
 
 async def _has_events(*, db: AsyncSession, match_id: int) -> bool:
@@ -147,15 +141,7 @@ async def _check_round(
         )
 
 
-async def _match_short(*, db: AsyncSession, match_id: int) -> MatchShort:
-    match = await db.scalar(
-        select(models.Match)
-        .where(models.Match.id == match_id)
-        .options(
-            selectinload(models.Match.home_team),
-            selectinload(models.Match.away_team),
-            EVENTS_WITH_PLAYERS,
-        )
-        .execution_options(populate_existing=True)
-    )
-    return MatchShort.from_model(match)
+async def _match_response(*, db: AsyncSession, match_id: int) -> Match:
+    """Матч в той же форме, что GET /api/matches/{id}."""
+    match = await load_match_or_404(db=db, match_id=match_id, options=MATCH_DETAILS)
+    return Match.from_model(match, now=datetime.now(tz=UTC))

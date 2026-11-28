@@ -13,6 +13,7 @@ from app import models
 from app.auth import require_role
 from app.database import get_db
 from app.models import User, UserRole
+from app.routers.db_errors import commit_or_409
 from app.routers.tournaments import get_tournament_or_404
 from app.schemas.admin import RoundCreate, RoundUpdate
 from app.schemas.fantasy import FantasyRules, Round
@@ -58,7 +59,7 @@ async def create_round(
     await _check_number_free(db=db, tournament_id=tournament_id, number=body.number)
     round_ = models.Round(tournament_id=tournament_id, **body.model_dump())
     db.add(round_)
-    await db.commit()
+    await commit_or_409(db=db, detail=_number_taken(body.number))
     # Дедлайн отдаём так, как его вернёт база (в UTC), а не в поясе из
     # запроса: тогда POST и последующий GET отвечают одинаково.
     await db.refresh(round_)
@@ -81,7 +82,7 @@ async def update_round(
         )
     for field, value in changes.items():
         setattr(round_, field, value)
-    await db.commit()
+    await commit_or_409(db=db, detail=_number_taken(round_.number))
     return Round.model_validate(round_)
 
 
@@ -126,9 +127,11 @@ async def _check_number_free(
         )
     )
     if taken is not None:
-        raise HTTPException(
-            status_code=409, detail=f"Тур с номером {number} в турнире уже есть"
-        )
+        raise HTTPException(status_code=409, detail=_number_taken(number))
+
+
+def _number_taken(number: int) -> str:
+    return f"Тур с номером {number} в турнире уже есть"
 
 
 @router.post("/api/rounds/{round_id}/close", tags=["Туры"])

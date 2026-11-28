@@ -308,6 +308,10 @@ def test_create_match(admin: Admin):
 
     assert response.status_code == 201, response.text
     match = response.json()
+    # Ответ в той же форме, что GET /api/matches/{id}.
+    assert match["tournament"]["id"] == tournament_id
+    assert match["round"] == {"id": round_id, "number": 1, "title": "Тур 1"}
+    assert match["events"] == []
     assert match["status"] == "scheduled"
     assert match["score"] is None
     assert match["venue"] == "Стадион ИТМО"
