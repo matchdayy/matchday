@@ -6,7 +6,16 @@ from app.database import get_db
 from app.routers import auth, events, matches, players, rounds, teams, tournaments, users, votes
 from app.routers import admin_matches, admin_tournaments, fantasy
 
-app = FastAPI(title="Матчдей API", version="0.1.0")
+# Документация живёт под /api, как и всё API: на боевом сервере Caddy
+# пропускает на бэкенд только /api/*, остальное — страницы фронтенда.
+app = FastAPI(
+    title="Матчдей API",
+    version="0.1.0",
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
+    swagger_ui_oauth2_redirect_url="/api/docs/oauth2-redirect",
+)
 app.include_router(tournaments.router)
 app.include_router(rounds.router)
 app.include_router(auth.router)

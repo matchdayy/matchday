@@ -1,0 +1,26 @@
+# Фронтенд для боевого сервера (docker-compose.prod.yml).
+# Шаг 1 собирает статику (npm run build), шаг 2 — Caddy, который её отдаёт,
+# проксирует /api/* на бэкенд и сам получает HTTPS-сертификат.
+# Node в итоговый образ не попадает.
+
+FROM node:22-alpine AS build
+
+WORKDIR /app
+
+COPY package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+
+COPY . .
+# Переменные окружения у Vite главнее файлов .env: даже если в папке
+# остался .env с моками от разработки, в бой уйдёт настоящий API.
+ENV VITE_USE_MOCKS=false
+RUN npm run build
+
+
+FROM caddy:2.11-alpine
+
+COPY Caddyfile /etc/caddy/Caddyfile
+COPY caddy-start.sh /usr/local/bin/caddy-start.sh
+COPY --from=build /app/dist /srv
+
+CMD ["sh", "/usr/local/bin/caddy-start.sh"]

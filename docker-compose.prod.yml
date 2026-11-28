@@ -1,0 +1,114 @@
+# Боевой сервер: HTTPS, собранный фронтенд, бэкенд без --reload.
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Переменные берутся из .env в корне проекта (шаблон — .env.prod.example,
+# подробности — DEPLOY.md, раздел «Боевой сервер»). Для разработки
+# на своём компьютере — обычный docker-compose.yml.
+#
+# Снаружи открыты только порты 80 и 443 (Caddy). База и бэкенд доступны
+# лишь внутри сети контейнеров. Это важно: Docker открывает опубликованные
+# порты в обход ufw, поэтому то, что не должно торчать наружу, мы просто
+# не публикуем.
+
+# Логи контейнеров по умолчанию растут без ограничений и за месяцы
+# могут занять весь диск. Держим по три файла до 10 МБ на контейнер.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-matchday}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env (см. .env.prod.example)}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-matchday}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    logging: *logging
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.prod
+    environment:
+      APP_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env (см. .env.prod.example)}@postgres:5432/${POSTGRES_DB:-matchday}
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?Задайте APP_SECRET_KEY в .env (см. .env.prod.example)}
+      # Пусто — демо-пользователи не создаются. На сервере с настоящими
+      # пользователями оставьте пустым.
+      APP_DEMO_PASSWORD: ${APP_DEMO_PASSWORD:-}
+      BACKEND_WORKERS: ${BACKEND_WORKERS:-2}
+    # При старте ждёт базу и накатывает миграции (backend/start-prod.sh).
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      # Время на миграции, прежде чем неудачные проверки начнут считаться.
+      start_period: 60s
+    restart: unless-stopped
+    logging: *logging
+
+  # Caddy: отдаёт собранный фронтенд, проксирует /api/* на бэкенд
+  # и сам получает и продлевает сертификат Let's Encrypt для DOMAIN.
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.prod
+    environment:
+      DOMAIN: ${DOMAIN:?Задайте DOMAIN в .env, например matchday.example.ru}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      # HTTP_PORT и HTTPS_PORT нужны только для проверки на своём компьютере,
+      # где 80 и 443 бывают заняты. Let's Encrypt ходит строго на 80 и 443.
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      # HTTP/3 работает поверх UDP.
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # Сертификаты и ключ ACME-аккаунта. Без тома Caddy выпускал бы
+      # сертификат заново при каждом пересоздании контейнера и быстро
+      # упёрся бы в лимиты Let's Encrypt.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+    restart: unless-stopped
+    logging: *logging
+
+  # Бэкап базы раз в сутки в ./backups, хранятся 7 последних.
+  # Восстановление — scripts/restore.sh, подробности в DEPLOY.md.
+  backup:
+    image: postgres:16-alpine
+    entrypoint: ["sh", "/scripts/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-matchday}
+      PGUSER: ${POSTGRES_USER:-postgres}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Задайте POSTGRES_PASSWORD в .env (см. .env.prod.example)}
+      BACKUP_KEEP: 7
+    volumes:
+      - ./backups:/backups
+      - ./scripts:/scripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -90,11 +90,13 @@ matchday/
 │       ├── api/        типы API, хуки данных и моки
 │       ├── components/ общие компоненты
 │       └── pages/      по файлу на экран
-├── scripts/            бэкап и восстановление базы
+├── scripts/            бэкап, восстановление, подготовка сервера
 ├── loadtest/           нагрузочный тест (Locust)
-├── docker-compose.yml  контейнеры: база, бэкенд, фронт, бэкап
+├── docker-compose.yml  контейнеры для разработки: база, бэкенд, фронт, бэкап
+├── docker-compose.prod.yml  боевой сервер: HTTPS через Caddy, сборка фронта
 ├── DEPLOY.md           развёртывание на сервере
-└── .env.example        пример настроек
+├── .env.example        пример настроек
+└── .env.prod.example   пример настроек боевого сервера
 ```
 
 ## Адреса
@@ -103,7 +105,7 @@ matchday/
 |---|---|
 | Приложение | http://localhost:5173 |
 | API | http://localhost:8000/api/health |
-| Документация API | http://localhost:8000/docs |
+| Документация API | http://localhost:8000/api/docs |
 | База данных | localhost:**5433**, пользователь `postgres`, пароль `postgres` |
 
 ## Роли и первый администратор
@@ -127,7 +129,7 @@ docker compose exec backend python -m app.cli create-admin --email admin@example
 Команда спросит пароль дважды, на экране он не отображается.
 
 Выдать роль оператора (или администратора) можно в документации API,
-http://localhost:8000/docs:
+http://localhost:8000/api/docs:
 
 1. Пользователь регистрируется на сайте как обычный зритель.
 2. Администратор входит через `POST /api/auth/login` и копирует
