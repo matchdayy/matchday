@@ -1,0 +1,281 @@
+/*
+  Экран матча (#41): табло, лента событий, составы.
+  Стили лежат рядом с компонентами, а не в index.css, чтобы экраны,
+  которые делают параллельно, не правили один общий файл.
+  Цвета и отступы — только переменные из index.css.
+*/
+
+.match-page__crumbs {
+  margin-bottom: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.match-page__stale {
+  margin-top: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-md);
+}
+
+/* ---------- Табло ---------- */
+
+.scoreboard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-3);
+}
+
+.scoreboard__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 24px;
+}
+
+.scoreboard__clock {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard__clock--running {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-live);
+}
+
+.scoreboard__teams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: inherit;
+}
+
+.scoreboard__team {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.scoreboard__team a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.scoreboard__team a:hover {
+  color: var(--color-primary);
+}
+
+.scoreboard__team--home {
+  justify-self: end;
+  text-align: right;
+}
+
+.scoreboard__team--home .team-name {
+  flex-direction: row-reverse;
+}
+
+.scoreboard__score {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.card--live .scoreboard__score {
+  color: var(--color-live);
+}
+
+.scoreboard__score--muted {
+  font-size: var(--font-size-2xl);
+  color: var(--color-text-muted);
+}
+
+.scoreboard__meta {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (min-width: 600px) {
+  .scoreboard {
+    padding: var(--space-5);
+  }
+
+  .scoreboard__team {
+    font-size: var(--font-size-2xl);
+  }
+
+  .scoreboard__score {
+    font-size: 64px;
+  }
+}
+
+/* ---------- Лента событий ---------- */
+
+.event-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: grid;
+  grid-template-columns: 40px 20px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.event:last-child {
+  border-bottom: none;
+}
+
+.event__minute {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.event__icon {
+  display: block;
+  margin-top: 3px;
+}
+
+.event__ball {
+  width: 20px;
+  height: 20px;
+  color: var(--color-text);
+}
+
+.event__ball--own {
+  color: var(--color-danger);
+}
+
+.event__card {
+  width: 14px;
+  height: 19px;
+  margin-left: 3px;
+  border-radius: 2px;
+}
+
+.event__card--yellow {
+  background: var(--color-card-yellow);
+}
+
+.event__card--red {
+  background: var(--color-card-red);
+}
+
+.event__body {
+  min-width: 0;
+}
+
+.event__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.event__tag {
+  padding: 1px var(--space-2);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-pill);
+}
+
+.event__team,
+.event__note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Составы ---------- */
+
+.lineup__team {
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--font-size-lg);
+  background: var(--color-surface-muted);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.lineup__team a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.lineup__team a:hover {
+  color: var(--color-primary);
+}
+
+.lineup__empty {
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.lineup {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lineup li + li {
+  border-top: 1px solid var(--color-border);
+}
+
+.lineup__player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-size);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.lineup__player:hover {
+  background: var(--color-primary-bg);
+}
+
+.lineup__number {
+  flex: none;
+  width: 28px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.lineup__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.lineup__position {
+  flex: none;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}

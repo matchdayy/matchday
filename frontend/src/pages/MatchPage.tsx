@@ -1,82 +1,52 @@
-// Заглушка из каркаса. Экран матча делается в задаче #41 —
-// этот файл можно переписать целиком.
+// Экран матча (#41): табло со счётом и игровым временем, лента событий, составы
+// и голосование за лучшего игрока (#56). Пока матч идёт или на перерыве, useMatch
+// сам опрашивает сервер раз в 3 секунды; у завершённого матча опрос останавливается.
 
 import { Link, useParams } from 'react-router'
-import { MATCH_POLL_INTERVAL_MS, useMatch } from '../api/hooks'
-import type { EventType, MatchEvent } from '../api/types'
-import { EmptyState } from '../components/EmptyState'
+import { useMatch } from '../api/hooks'
 import { ErrorState } from '../components/ErrorState'
-import { Loading } from '../components/Loading'
-import { MatchStatusBadge } from '../components/MatchStatusBadge'
-import { PageHeader } from '../components/PageHeader'
-import { PlaceholderNote } from '../components/PlaceholderNote'
-import { TeamName } from '../components/TeamName'
+import { EventFeed } from '../components/match/EventFeed'
+import { Lineups } from '../components/match/Lineups'
+import { Scoreboard } from '../components/match/Scoreboard'
+import { Loading } from '../components/ui'
 import { MatchVotes } from '../components/votes/MatchVotes'
-
-const EVENT_LABELS: Record<EventType, string> = {
-  goal: 'Гол',
-  yellow_card: 'Жёлтая карточка',
-  red_card: 'Красная карточка',
-}
-
-function describeEvent(event: MatchEvent): string {
-  const label = event.is_own_goal ? 'Автогол' : EVENT_LABELS[event.type]
-  const assist = event.assist ? `, передача: ${event.assist.full_name}` : ''
-  return `${event.minute}′ ${label}: ${event.player.full_name}${assist}`
-}
 
 export function MatchPage() {
   const id = Number(useParams().id)
   const match = useMatch(id)
 
   if (match.isPending) return <Loading />
-  if (match.isError) return <ErrorState error={match.error} onRetry={() => match.refetch()} />
-
-  const { data } = match
-  // Счёт берём из ответа сервера, а не считаем по ленте.
-  const score = data.score ? `${data.score.home} : ${data.score.away}` : '— : —'
-  const isInProgress = data.status === 'live' || data.status === 'paused'
+  // Ошибку во весь экран — только если данных ещё нет. Если упал очередной опрос,
+  // оставляем на экране последний счёт и пишем, что связи нет: опрос продолжится сам.
+  const data = match.data
+  if (!data) return <ErrorState error={match.error} title="Не удалось загрузить матч" onRetry={() => match.refetch()} />
 
   return (
     <>
-      <PageHeader
-        title={
-          <>
-            <TeamName team={data.home_team} link /> {score} <TeamName team={data.away_team} link />
-          </>
-        }
-        subtitle={<Link to={`/tournaments/${data.tournament.id}`}>{data.tournament.name}</Link>}
-        actions={<MatchStatusBadge status={data.status} />}
-      />
-      <PlaceholderNote />
-      {isInProgress && (
-        <p className="text-muted">Данные обновляются сами каждые {MATCH_POLL_INTERVAL_MS / 1000} секунды.</p>
+      <p className="match-page__crumbs">
+        <Link to={`/tournaments/${data.tournament.id}`}>{data.tournament.name}</Link>
+        {data.round && ` · ${data.round.title}`}
+      </p>
+
+      <Scoreboard match={data} receivedAt={match.dataUpdatedAt} />
+      {match.isRefetchError && (
+        <p className="match-page__stale" role="status">
+          Нет связи с сервером — на экране последние полученные данные. Пробуем обновить снова.
+        </p>
       )}
 
       <section className="section">
-        <h2>Лента</h2>
-        {data.events.length === 0 ? (
-          <EmptyState>Событий пока нет</EmptyState>
-        ) : (
-          <ul className="list">
-            {data.events.map((event) => (
-              <li key={event.id}>{describeEvent(event)}</li>
-            ))}
-          </ul>
-        )}
+        <h2>Лента событий</h2>
+        <EventFeed match={data} />
       </section>
+
+      {/* Голосование выше составов: на телефоне составы длинные, и до блока пришлось бы долго листать */}
+      {data.status === 'finished' && <MatchVotes matchId={data.id} />}
 
       <section className="section">
         <h2>Составы</h2>
-        <p>
-          {data.home_team.name}: {data.home_players.map((p) => p.full_name).join(', ')}
-        </p>
-        <p>
-          {data.away_team.name}: {data.away_players.map((p) => p.full_name).join(', ')}
-        </p>
+        <Lineups match={data} />
       </section>
-
-      {data.status === 'finished' && <MatchVotes matchId={data.id} />}
     </>
   )
 }
