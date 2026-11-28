@@ -55,9 +55,10 @@
   gap: var(--space-2);
 }
 
-/* Кнопки в строках списков пониже и поуже, чтобы на телефоне в ряд влезали две-три */
+/* Кнопки в строках списков поуже, чтобы на телефоне в ряд влезали две-три.
+   Высота — не меньше 44 px: меньше пальцем уже промахиваются (тест-план, 8.4). */
 .admin-actions .button {
-  min-height: 40px;
+  min-height: 44px;
   padding: var(--space-1) var(--space-3);
 }
 
@@ -227,7 +228,7 @@
 
 .roster__price .input {
   width: 4.5rem;
-  min-height: 40px;
+  min-height: 44px;
   text-align: center;
 }
 
