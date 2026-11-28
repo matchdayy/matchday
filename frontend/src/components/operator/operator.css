@@ -1,0 +1,431 @@
+/*
+  Экран оператора. Оператор стоит у поля с телефоном в одной руке, возможно на солнце:
+  кнопки не ниже 56 px, обводки толще обычных, текст только тёмный на светлом
+  или белый на насыщенном. Цвета — только переменные из index.css.
+*/
+
+.op {
+  /* Жёлтой карточки нет в айдентике, а без неё её не отличить от красной издалека */
+  --op-card-yellow: #ffd400;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Экран во всю высоту, чтобы главные кнопки стояли внизу даже при короткой ленте:
+     из высоты окна вычитаем шапку, отступы страницы и подвал над нижним меню. */
+  min-height: calc(100dvh - 200px);
+}
+
+/* ---------- Шапка: команды, счёт, статус, время ---------- */
+
+.op-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.op-header--live {
+  border-color: var(--color-live);
+}
+
+.op-header__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.op-header__clock {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.op-header__clock-note {
+  margin-left: var(--space-2);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.op-header__score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+.op-header__team {
+  font-size: var(--font-size-lg);
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.op-header__team--away {
+  text-align: right;
+}
+
+.op-header__goals {
+  font-size: 44px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.op-header__meta {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* ---------- Кнопки ---------- */
+
+.op .button {
+  min-height: 56px;
+  padding-right: var(--space-3);
+  padding-left: var(--space-3);
+  font-size: var(--font-size-lg);
+  /* Слово на кнопке не рвём посередине, как длинные слова в тексте страницы */
+  overflow-wrap: normal;
+  border-width: 2px;
+}
+
+.op .button.op-button--danger {
+  color: var(--color-surface);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.op .button.op-button--danger:hover {
+  filter: brightness(0.92);
+}
+
+.op .button.op-button--danger:disabled {
+  color: var(--color-disabled);
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+  filter: none;
+}
+
+.op-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.op-row--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Главные кнопки внизу экрана, над нижним меню: до них достаёт большой палец.
+   sticky, а не fixed — так панель не перекрывает конец страницы. */
+.op-actions {
+  position: sticky;
+  margin-top: auto;
+  bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-right: calc(-1 * var(--space-4));
+  margin-left: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (min-width: 768px) {
+  .op-actions {
+    bottom: 0;
+  }
+}
+
+.op-actions__error {
+  padding: var(--space-2) var(--space-3);
+  font-weight: 700;
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-sm);
+}
+
+.op-actions__hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+/* ---------- Подтверждение ---------- */
+
+.op-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-md);
+}
+
+.op-confirm__title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+/* ---------- Шаги мастера: гол, карточка ---------- */
+
+.op-step {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.op-step__progress {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.op-step__title {
+  font-size: var(--font-size-xl);
+}
+
+.op-step__summary {
+  padding: var(--space-3);
+  font-weight: 600;
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+/* Крупные кнопки выбора: команда, игрок, цвет карточки */
+.op-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-choices--wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.op-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-text);
+  text-align: left;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.op-choice:hover {
+  border-color: var(--color-primary);
+}
+
+.op-choice[aria-pressed='true'] {
+  color: var(--color-primary-text);
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+
+.op-choice--team {
+  min-height: 80px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.op-choice__number {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.op-choice__name {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.op-choice__first-name {
+  font-size: var(--font-size-sm);
+  opacity: 0.8;
+}
+
+.op-choice--yellow,
+.op-choice--red {
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: var(--space-3);
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+/* Значок карточки — прямоугольник цвета карточки. На кнопке рядом всегда есть подпись,
+   поэтому цвет здесь не единственный способ различить карточки. */
+.op-card-icon {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 20px;
+  border: 1px solid var(--color-text);
+  border-radius: 2px;
+}
+
+.op-card-icon--yellow_card {
+  background: var(--op-card-yellow);
+}
+
+.op-card-icon--red_card {
+  background: var(--color-danger);
+}
+
+/* Переключатель «Автогол» */
+.op-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 56px;
+  padding: var(--space-2) var(--space-4);
+  font: inherit;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 2px dashed var(--color-text-muted);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.op-toggle[aria-pressed='true'] {
+  color: var(--color-surface);
+  background: var(--color-text);
+  border-style: solid;
+  border-color: var(--color-text);
+}
+
+.op-toggle__state {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+/* ---------- Минута ---------- */
+
+.op-minute {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.op-minute .button {
+  min-height: 64px;
+  padding: 0;
+  font-size: var(--font-size-xl);
+}
+
+.op-minute__value {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: center;
+}
+
+/* ---------- Лента ---------- */
+
+.op-feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.op-event {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.op-event__line {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.op-event__minute {
+  flex: none;
+  min-width: 40px;
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.op-event__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.op-event__title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.op-event__team,
+.op-event__assist {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+/* Событие ещё не дошло до сервера: серое и с пометкой, в счёте его пока нет */
+.op-event--pending {
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+  border-style: dashed;
+}
+
+.op-event__pending {
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  color: var(--color-warning);
+}
+
+.op-event .op-row .button {
+  min-height: 48px;
+  font-size: var(--font-size-md);
+}

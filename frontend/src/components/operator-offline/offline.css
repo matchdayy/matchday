@@ -1,0 +1,43 @@
+/* Плашка офлайн-очереди оператора. Должна читаться на солнце: тёмный текст на тёплом фоне,
+   толстая рамка. Цвета — только переменные из index.css. */
+
+.offline-banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-warning-bg);
+  border: 2px solid var(--color-warning);
+  border-radius: var(--radius-md);
+}
+
+.offline-banner--compact {
+  gap: 0;
+  padding: var(--space-2) var(--space-4);
+}
+
+.offline-banner--error {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger);
+}
+
+.offline-banner__title {
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+}
+
+.offline-banner__count {
+  font-family: var(--font-display);
+  font-size: var(--font-size-xl);
+  font-weight: 700;
+}
+
+.offline-banner__text {
+  font-size: var(--font-size-md);
+}
+
+.offline-banner .button {
+  min-height: 56px;
+  border-width: 2px;
+}

@@ -263,6 +263,9 @@ function sleep(ms: number): Promise<void> {
 
 export async function handleMockRequest(request: MockRequest): Promise<unknown> {
   await sleep(MOCK_DELAY_MS)
+  // Network → Offline в DevTools выключает и моки: запрос падает так же, как fetch
+  // без связи, — на этом проверяется офлайн-очередь оператора.
+  if (!navigator.onLine) throw new ApiError(0, 'Нет связи с сервером')
   const url = new URL(request.path, window.location.origin)
 
   for (const route of routes) {
