@@ -19,6 +19,11 @@ function isOpen(match: MatchRow): boolean {
   return closes !== null && Date.now() < closes
 }
 
+// Сравнение строк по кодам символов, как sorted() в Python: localeCompare поставил бы «Ё» иначе.
+function compareText(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0
+}
+
 export function voteResults(matchId: number, user: UserRow | null): VoteResults {
   const match = findMatch(matchId)
   const votes = db.votes.filter((v) => v.match_id === match.id)
@@ -27,7 +32,8 @@ export function voteResults(matchId: number, user: UserRow | null): VoteResults 
 
   const results = [...counts.entries()]
     .map(([playerId, count]) => ({ player: findPlayer(playerId), votes: count }))
-    .sort((a, b) => b.votes - a.votes || a.player.full_name.localeCompare(b.player.full_name, 'ru'))
+    // Как на бэкенде: больше голосов — выше, при равенстве по имени, затем по id.
+    .sort((a, b) => b.votes - a.votes || compareText(a.player.full_name, b.player.full_name) || a.player.id - b.player.id)
     .map(({ player, votes: count }) => ({ player: toPlayerShort(player), team_id: player.team_id, votes: count }))
 
   const open = isOpen(match)
@@ -50,13 +56,13 @@ export function vote(user: UserRow, matchId: number, body: unknown): VoteResults
   const match = findMatch(matchId)
   if (match.status !== 'finished') conflict('Голосовать можно только после завершения матча')
   if (!isOpen(match)) conflict('Голосование закрыто: прошло больше суток после матча')
-  if (db.votes.some((v) => v.match_id === match.id && v.user_id === user.id)) conflict('Вы уже проголосовали')
+  if (db.votes.some((v) => v.match_id === match.id && v.user_id === user.id)) conflict('Вы уже проголосовали в этом матче')
 
   const playerId = (body as { player_id?: unknown } | undefined)?.player_id
   if (typeof playerId !== 'number') invalid('Не указан игрок')
   const player = db.players.find((p) => p.id === playerId)
   if (!player || (player.team_id !== match.home_team_id && player.team_id !== match.away_team_id)) {
-    invalid('Игрок не играл в этом матче')
+    invalid('Этот игрок не играл в матче')
   }
   db.votes.push({ match_id: match.id, user_id: user.id, player_id: player.id })
   return voteResults(match.id, user)
