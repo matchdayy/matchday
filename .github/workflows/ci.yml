@@ -65,3 +65,28 @@ jobs:
       - name: Собрать проект
         working-directory: frontend
         run: npm run build
+
+  # Боевые образы (docker-compose.prod.yml) только собираем, не запускаем:
+  # ловим сломанный Dockerfile.prod или Caddyfile до того, как их увидит сервер.
+  prod-images:
+    runs-on: ubuntu-latest
+    env:
+      # Фиктивные значения только для сборки, к настоящему серверу
+      # отношения не имеют.
+      COMPOSE_PROJECT_NAME: matchday
+      DOMAIN: ci.example.invalid
+      POSTGRES_PASSWORD: ci-build-only
+      APP_SECRET_KEY: ci-build-only-secret-not-for-any-real-server
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверить docker-compose.yml и docker-compose.prod.yml
+        run: |
+          docker compose config --quiet
+          docker compose -f docker-compose.prod.yml config --quiet
+      - name: Собрать боевые образы
+        run: docker compose -f docker-compose.prod.yml build
+      - name: Проверить Caddyfile
+        run: >-
+          docker run --rm -e DOMAIN=ci.example.invalid
+          --entrypoint caddy matchday-web
+          validate --config /etc/caddy/Caddyfile --adapter caddyfile

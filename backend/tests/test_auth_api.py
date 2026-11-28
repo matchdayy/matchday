@@ -297,7 +297,7 @@ async def _leftovers(user_id: int) -> tuple[object, object, object]:
 
 
 def test_swagger_has_bearer_authorize(client: TestClient):
-    schema = client.get("/openapi.json").json()
+    schema = client.get("/api/openapi.json").json()
 
     schemes = schema["components"]["securitySchemes"]
     assert schemes["HTTPBearer"] == {"type": "http", "scheme": "bearer"}

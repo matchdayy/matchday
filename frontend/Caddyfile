@@ -1,0 +1,44 @@
+# Caddy на боевом сервере (docker-compose.prod.yml, сервис web).
+# Для домена из DOMAIN сам получает и продлевает сертификат Let's Encrypt,
+# с http:// перенаправляет на https://. Для DOMAIN=localhost выпускает
+# собственный локальный сертификат — так удобно проверять на своём компьютере.
+
+{
+	# Почта для Let's Encrypt: файл появляется, только если задан ACME_EMAIL
+	# (caddy-start.sh). Нет файла — Caddy предупредит и обойдётся без почты.
+	import /etc/caddy/conf.d/*.caddy
+}
+
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API и его документация (/api/docs, /api/openapi.json) — на бэкенд.
+	handle /api/* {
+		reverse_proxy backend:8000
+	}
+
+	# Vite кладёт в /assets/ файлы с хешем содержимого в имени: новая
+	# версия — новое имя, поэтому кэшировать их можно хоть на год.
+	# Подмены на index.html здесь нет: несуществующий файл — честный 404,
+	# а не страница, которую браузер запомнит на год под видом скрипта.
+	handle /assets/* {
+		root * /srv
+		@exists file
+		header @exists Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+
+	handle {
+		root * /srv
+
+		# Всё остальное, прежде всего index.html, браузер каждый раз
+		# перепроверяет: иначе после обновления у людей осталась бы старая
+		# страница со ссылками на уже удалённые файлы.
+		header Cache-Control "no-cache"
+
+		# Приложение одностраничное: /tournaments/1 — это маршрут React,
+		# а не файл. Если файла нет, отдаём index.html, дальше разберётся роутер.
+		try_files {path} /index.html
+		file_server
+	}
+}
