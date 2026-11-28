@@ -1,0 +1,164 @@
+/* Вход, регистрация, профиль и текст согласия. Цвета и отступы — только переменные из index.css. */
+
+.auth-page {
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.auth-field__label {
+  font-weight: 600;
+}
+
+.auth-field__note {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.auth-field__note--error {
+  color: var(--color-danger);
+}
+
+.input--invalid,
+.input--invalid:focus {
+  border-color: var(--color-danger);
+}
+
+/* Галочка согласия: большая зона нажатия — вся строка с текстом */
+.auth-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: var(--tap-size);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.auth-consent--invalid {
+  border-color: var(--color-danger);
+}
+
+.auth-consent input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--color-primary);
+}
+
+.auth-alt {
+  margin-top: var(--space-5);
+  text-align: center;
+}
+
+.auth-demo {
+  margin-top: var(--space-5);
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-md);
+}
+
+.auth-demo__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.auth-demo__buttons .button {
+  flex: 1 1 auto;
+  padding: var(--space-2) var(--space-3);
+}
+
+/* ---------- Профиль ---------- */
+
+.profile-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.profile-list dt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.profile-list dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.profile-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.button--danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button--danger:hover {
+  background: var(--color-danger-bg);
+}
+
+.button--danger-fill {
+  color: var(--color-primary-text);
+  background: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button--danger-fill:hover {
+  background: var(--color-danger);
+  opacity: 0.9;
+}
+
+.confirm-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-md);
+}
+
+.confirm-box ul {
+  margin: 0;
+  padding-left: var(--space-5);
+}
+
+/* ---------- Текст согласия ---------- */
+
+.privacy {
+  max-width: 640px;
+}
+
+.privacy h2 {
+  margin-top: var(--space-5);
+  font-size: var(--font-size-lg);
+}
+
+.privacy p,
+.privacy ul {
+  margin: 0 0 var(--space-3);
+}
+
+.privacy ul {
+  padding-left: var(--space-5);
+}
