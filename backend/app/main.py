@@ -3,11 +3,14 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.routers import rounds, tournaments
+from app.routers import auth, rounds, tournaments, users, votes
 
 app = FastAPI(title="Матчдей API", version="0.1.0")
 app.include_router(tournaments.router)
 app.include_router(rounds.router)
+app.include_router(auth.router)
+app.include_router(users.router)
+app.include_router(votes.router)
 
 
 @app.get("/api/health")
