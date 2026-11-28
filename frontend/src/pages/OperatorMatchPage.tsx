@@ -41,8 +41,11 @@ export function OperatorMatchPage() {
   }
 
   const data = match.data
-  const readOnly = data.status === 'finished' || data.status === 'cancelled'
+  const ended = data.status === 'finished' || data.status === 'cancelled'
   const canAddEvents = data.status === 'live' || data.status === 'paused'
+  // Ошибку в ленте завершённого матча исправить можно: сервер пересчитает счёт и таблицу,
+  // а фэнтези-очки закрытого тура останутся прежними. Отменённый матч — только просмотр.
+  const canCorrect = data.status !== 'cancelled'
 
   const open = (next: Mode) => {
     updateEvent.reset()
@@ -61,7 +64,7 @@ export function OperatorMatchPage() {
     close()
   }
 
-  const wizardOpen = mode.kind !== 'main' && !readOnly
+  const wizardOpen = mode.kind !== 'main' && canCorrect
   const wizardProps = {
     match: data,
     event: mode.kind !== 'main' ? mode.event : undefined,
@@ -90,17 +93,17 @@ export function OperatorMatchPage() {
 
       {!wizardOpen && (
         <>
-          {readOnly ? <ReadOnlyNote match={data} /> : <StatusControls match={data} />}
+          {ended ? <EndedNote match={data} /> : <StatusControls match={data} />}
           <section aria-labelledby="op-feed-title">
             <h2 id="op-feed-title">Лента</h2>
             <EventFeed
               match={data}
               pending={queue.pending}
-              readOnly={readOnly}
+              readOnly={!canCorrect}
               onEdit={(event) => open({ kind: event.type === 'goal' ? 'goal' : 'card', event })}
             />
           </section>
-          {!readOnly && (
+          {!ended && (
             <div className="op-actions">
               {!canAddEvents && <p className="op-actions__hint">Начните матч, чтобы добавлять события</p>}
               <div className="op-row">
@@ -119,8 +122,8 @@ export function OperatorMatchPage() {
   )
 }
 
-// Завершённый или отменённый матч: только итог и лента, без кнопок.
-function ReadOnlyNote({ match }: { match: Match }) {
+// Завершённый или отменённый матч: итог и лента, новых событий и смены статуса нет.
+function EndedNote({ match }: { match: Match }) {
   return (
     <Card>
       <div className="stack">
@@ -134,7 +137,14 @@ function ReadOnlyNote({ match }: { match: Match }) {
             <strong>Матч отменён.</strong>
           </p>
         )}
-        <p className="text-muted">Экран только для чтения: события больше не добавляются.</p>
+        {match.status === 'finished' ? (
+          <p className="text-muted">
+            Новые события не добавляются. Ошибку в ленте можно исправить или удалить — счёт и таблица
+            пересчитаются, а очки закрытого тура фэнтези не изменятся.
+          </p>
+        ) : (
+          <p className="text-muted">Экран только для чтения: события больше не добавляются.</p>
+        )}
         <Link to={`/matches/${match.id}`}>Страница матча для зрителей</Link>
       </div>
     </Card>
