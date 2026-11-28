@@ -1,32 +1,26 @@
-// Заглушка. Экран пользователей и ролей делается отдельной задачей — этот файл можно переписать целиком.
-// Закрыта RequireRole admin в App.tsx. Сменить роль: useChangeRole().mutate({ userId, role }).
-// Свою роль администратор поменять не может — сервер ответит 409.
+// Пользователи и роли (#58). Закрыта RequireRole admin в App.tsx.
 
-import { useUsers } from '../api/hooks'
-import { ROLE_LABELS } from '../api/roles'
+import { Link } from 'react-router'
+import { useMe, useUsers } from '../api/hooks'
+import { UsersTable } from '../components/admin-users/UsersTable'
 import { ErrorState } from '../components/ErrorState'
-import { Loading } from '../components/Loading'
 import { PageHeader } from '../components/PageHeader'
-import { PlaceholderNote } from '../components/PlaceholderNote'
+import { EmptyState, Loading } from '../components/ui'
 
 export function AdminUsersPage() {
   const users = useUsers()
+  const me = useMe()
 
   return (
     <>
-      <PageHeader title="Пользователи и роли" />
-      <PlaceholderNote />
+      <PageHeader title="Пользователи и роли" subtitle={<Link to="/admin">← Администрирование</Link>} />
+      <p className="text-muted admin-intro">
+        Зарегистрироваться можно только зрителем. Оператора матча и администратора турнира назначают здесь.
+      </p>
       {users.isPending && <Loading />}
       {users.isError && <ErrorState error={users.error} onRetry={() => users.refetch()} />}
-      {users.data && (
-        <ul className="list">
-          {users.data.map((user) => (
-            <li key={user.id}>
-              {user.display_name} · {user.email} · {ROLE_LABELS[user.role]}
-            </li>
-          ))}
-        </ul>
-      )}
+      {users.data?.length === 0 && <EmptyState>Пользователей пока нет.</EmptyState>}
+      {users.data && users.data.length > 0 && me.data && <UsersTable users={users.data} meId={me.data.id} />}
     </>
   )
 }

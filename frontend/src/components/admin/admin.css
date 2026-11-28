@@ -1,0 +1,250 @@
+/*
+  Общие стили раздела администратора: формы, строки списков, подтверждения, таблица.
+  Цвета и отступы — только переменные из index.css. Сначала телефон, шире — через @media.
+*/
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.admin-form__fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+@media (min-width: 600px) {
+  .admin-form__fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.admin-form__title {
+  margin-bottom: 0;
+  font-size: var(--font-size-lg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field__label {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.field__hint {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.field .input {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Кнопки в строках списков пониже и поуже, чтобы на телефоне в ряд влезали две-три */
+.admin-actions .button {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-3);
+}
+
+.button.admin-danger {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+}
+
+.button.admin-danger:hover {
+  background: var(--color-danger-bg);
+}
+
+.button--primary.admin-danger,
+.button--primary.admin-danger:hover {
+  color: var(--color-primary-text);
+  background: var(--color-danger);
+}
+
+.button.admin-danger:disabled {
+  color: var(--color-disabled);
+  background: var(--color-disabled-bg);
+  border-color: var(--color-disabled-bg);
+}
+
+.form-error {
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-danger);
+  background: var(--color-danger-bg);
+  border-radius: var(--radius-sm);
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-3);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-md);
+}
+
+.confirm__question {
+  font-weight: 600;
+}
+
+.admin-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.admin-item__title {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.admin-item__meta {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.admin-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-4);
+  font-weight: 600;
+}
+
+/* Таблица на телефоне превращается в карточки: у каждой ячейки подпись из data-label */
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: var(--space-3);
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin-table tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table .input {
+  width: 100%;
+  max-width: 20rem;
+}
+
+.admin-table th {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-surface-muted);
+}
+
+@media (max-width: 599px) {
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .admin-table tr:last-child {
+    border-bottom: none;
+  }
+
+  .admin-table td {
+    padding: 0;
+    border: none;
+  }
+
+  .admin-table td[data-label]::before {
+    display: block;
+    font-size: var(--font-size-sm);
+    color: var(--color-text-muted);
+    content: attr(data-label);
+  }
+}
+
+/* ---------- Составы команд ---------- */
+
+.roster {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roster__row {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.roster__number {
+  font-family: var(--font-display);
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.roster__name {
+  font-weight: 600;
+}
+
+.roster__price {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.roster__price .input {
+  width: 4.5rem;
+  min-height: 40px;
+  text-align: center;
+}
+
+.roster__extra {
+  grid-column: 1 / -1;
+}
+
+.roster__head {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.admin-intro {
+  margin-bottom: var(--space-4);
+}

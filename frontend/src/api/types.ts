@@ -295,12 +295,26 @@ export type MatchInput = {
   round_id: number | null
 }
 
+// POST /api/teams, тело: TeamCreate → 201, Team; название в турнире занято → 409
 // PATCH /api/teams/{id}, тело: TeamUpdate → 200, Team
 // DELETE /api/teams/{id} → 204; у команды есть матчи → 409
+export type TeamCreate = { tournament_id: number; name: string; logo_url?: string | null }
+
 export type TeamUpdate = { name?: string; logo_url?: string | null }
 
+// POST /api/players, тело: PlayerCreate → 201, Player; номер в команде занят → 409
 // PATCH /api/players/{id}, тело: PlayerUpdate → 200, Player
-// DELETE /api/players/{id} → 204; у игрока есть события → 409
+// DELETE /api/players/{id} → 204; у игрока есть события или фэнтези-очки → 409
+// Цена — целое от 1 до 20. В ответе игрока её нет: она приходит в FantasyPlayer.
+export type PlayerCreate = {
+  team_id: number
+  full_name: string
+  number?: number | null
+  position?: string | null
+  photo_url?: string | null
+  price?: number // не передали — сервер поставит 5
+}
+
 export type PlayerUpdate = {
   full_name?: string
   number?: number | null

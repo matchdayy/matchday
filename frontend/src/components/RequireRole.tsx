@@ -31,7 +31,7 @@ export function RequireRole({ role, children }: Props) {
   if (!hasRole(me.data, role)) {
     return (
       <>
-        <PageHeader title="Нет доступа" />
+        <PageHeader title="Недостаточно прав" />
         <p>
           Эта страница доступна роли «{ROLE_LABELS[role]}». Вы вошли как {me.data.display_name}, ваша роль —
           «{ROLE_LABELS[me.data.role]}».
