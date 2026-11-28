@@ -5,6 +5,7 @@ import { Link, useParams } from 'react-router'
 import { useTournament } from '../api/hooks'
 import { AdminRosters } from '../components/admin-rosters/AdminRosters'
 import { CalendarSection } from '../components/admin-tournament/CalendarSection'
+import { FantasyTeamsWarning } from '../components/admin-tournament/FantasyTeamsWarning'
 import { RoundsSection } from '../components/admin-tournament/RoundsSection'
 import { TournamentDetails } from '../components/admin-tournament/TournamentDetails'
 import { ErrorState } from '../components/ErrorState'
@@ -27,6 +28,7 @@ export function AdminTournamentPage() {
         <Link to={`/tournaments/${id}`}>Как видят зрители</Link>
       </nav>
       <TournamentDetails tournament={tournament.data} />
+      <FantasyTeamsWarning tournamentId={id} />
       <RoundsSection tournamentId={id} />
       <CalendarSection tournamentId={id} />
       <AdminRosters tournamentId={id} />

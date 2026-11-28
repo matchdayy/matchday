@@ -249,3 +249,13 @@
 .admin-intro {
   margin-bottom: var(--space-4);
 }
+
+/* Предупреждение на странице турнира: например, что для фэнтези мало команд */
+.admin-warning {
+  margin-bottom: var(--space-4);
+  padding: var(--space-3);
+  font-size: var(--font-size-sm);
+  color: var(--color-warning);
+  background: var(--color-warning-bg);
+  border-radius: var(--radius-md);
+}

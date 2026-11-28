@@ -98,18 +98,21 @@ function RoundItem({ tournamentId, round }: { tournamentId: number; round: Round
         Дедлайн составов: {formatDateTime(round.deadline)}
         {round.closed_at && ` · закрыт ${formatDateTime(round.closed_at)}`}
       </p>
-      <div className="admin-actions">
-        <Button onClick={() => setEditing(true)}>Изменить</Button>
-        <ConfirmAction
-          label="Удалить"
-          question={`Удалить «${round.title}»?`}
-          explanation="Матчи тура останутся в календаре без тура. Закрытый тур удалить нельзя."
-          confirmLabel="Удалить тур"
-          pending={remove.isPending}
-          error={remove.error}
-          onConfirm={() => remove.mutate(round.id)}
-        />
-        {!closed && (
+      {/* Закрытый тур сервер не даёт ни менять, ни удалять: очки по нему уже зафиксированы */}
+      {closed ? (
+        <p className="text-muted text-small">Закрыт, очки начислены</p>
+      ) : (
+        <div className="admin-actions">
+          <Button onClick={() => setEditing(true)}>Изменить</Button>
+          <ConfirmAction
+            label="Удалить"
+            question={`Удалить «${round.title}»?`}
+            explanation="Матчи тура останутся в календаре без тура."
+            confirmLabel="Удалить тур"
+            pending={remove.isPending}
+            error={remove.error}
+            onConfirm={() => remove.mutate(round.id)}
+          />
           <ConfirmAction
             label="Закрыть тур"
             danger={false}
@@ -125,8 +128,8 @@ function RoundItem({ tournamentId, round }: { tournamentId: number; round: Round
             error={close.error}
             onConfirm={() => close.mutate(round.id)}
           />
-        )}
-      </div>
+        </div>
+      )}
     </Card>
   )
 }

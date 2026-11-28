@@ -96,12 +96,12 @@ function GearIcon() {
   )
 }
 
-// Внизу каждой страницы видно, откуда берутся данные и отвечает ли бэкенд.
+// Внизу страницы пишем только то, что важно зрителю: что сервер недоступен.
+// Когда всё в порядке, строки нет. «Данные: моки» видно только при разработке без бэкенда.
 function ApiStatus() {
   const health = useHealth()
 
   if (USE_MOCKS) return <span>Данные: моки</span>
-  if (health.isPending) return <span>Бэкенд: проверяем…</span>
-  if (health.isError) return <span className="text-danger">Бэкенд недоступен</span>
-  return <span>Бэкенд отвечает: {health.data.status}</span>
+  if (health.isError) return <span className="text-danger">Нет связи с сервером</span>
+  return null
 }
